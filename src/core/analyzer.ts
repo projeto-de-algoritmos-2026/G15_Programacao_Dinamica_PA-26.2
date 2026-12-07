@@ -1,5 +1,8 @@
 import { longestIncreasingSubsequence } from '../algorithms/lis'
-import { sequenceAlignment } from '../algorithms/sequenceAlignment'
+import {
+  sequenceAlignment,
+  resolveAlignmentCosts,
+} from '../algorithms/sequenceAlignment'
 import type {
   AnalysisOptions,
   AnalysisResult,
@@ -8,7 +11,7 @@ import type {
 } from '../types'
 import { matchFunctions } from './functionMatcher'
 import { parseFunctions } from './parser'
-import { tokensEqual } from './tokenizer'
+import { tokensEqual } from './tokenComparison'
 import { AnalysisLimitError } from './errors'
 
 /**
@@ -21,6 +24,7 @@ export function analyzeCode(
   afterSource: string,
   options: AnalysisOptions = {},
 ): AnalysisResult {
+  const costs = resolveAlignmentCosts(options.costs)
   const limits = options.limits
   for (const value of Object.values(limits ?? {})) {
     if (value !== undefined && (!Number.isSafeInteger(value) || value < 0))
@@ -101,7 +105,7 @@ export function analyzeCode(
     alignment: sequenceAlignment(
       match.before.tokens,
       match.after.tokens,
-      options.costs,
+      costs,
       tokensEqual,
     ),
     // Token equality is independent of the cost model. For example, a costly

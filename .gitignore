@@ -22,3 +22,15 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local credentials, tool caches and scratch outputs
+.env
+.env.*
+!.env.example
+work/
+outputs/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.tmp

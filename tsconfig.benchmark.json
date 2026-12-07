@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.benchmark.tsbuildinfo"
+  },
+  "include": ["benchmarks", "vitest.benchmark.config.ts"]
+}

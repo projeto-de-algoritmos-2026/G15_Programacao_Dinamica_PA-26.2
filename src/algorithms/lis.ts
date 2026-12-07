@@ -11,8 +11,9 @@ export function longestIncreasingSubsequence(
   values: readonly number[],
   onStep?: (step: LISStep) => void,
 ): LISResult {
-  if (values.some((value) => !Number.isFinite(value))) {
-    throw new RangeError('LIS elements must be finite numbers.')
+  for (const value of values) {
+    if (!Number.isFinite(value))
+      throw new RangeError('LIS elements must be finite numbers.')
   }
   const dp = Array<number>(values.length).fill(1)
   const predecessors = Array<number>(values.length).fill(-1)

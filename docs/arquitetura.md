@@ -7,7 +7,8 @@
 | `src/types/index.ts` | Contratos de algoritmos, funções, tokens e análise |
 | `src/algorithms/sequenceAlignment.ts` | Alinhamento genérico por programação dinâmica |
 | `src/algorithms/lis.ts` | LIS numérica com DP quadrática e predecessores |
-| `src/core/tokenizer.ts` | Tokenização Acorn e igualdade lexical |
+| `src/core/tokenizer.ts` | Tokenização Acorn e reexportação compatível da comparação |
+| `src/core/tokenComparison.ts` | Igualdade de tipo/lexema sem dependência de Acorn |
 | `src/core/parser.ts` | Validação sintática e extração de declarações suportadas |
 | `src/core/functionMatcher.ts` | Correspondência por nomes únicos |
 | `src/core/errors.ts` | Erros estruturados de sintaxe e ambiguidade |
@@ -108,3 +109,73 @@ Limites opcionais do motor são validados antes do parsing (caracteres), antes d
 LIS (quantidade de funções) e antes dos alinhamentos (soma das células). Entradas
 acima dos limites causam `AnalysisLimitError`. O limite de funções inclui as duas
 versões. Custos e limites não mudam as recorrências nem os desempates.
+
+## Refinamentos da etapa 5
+
+`core/tokenComparison.ts` contém apenas a igualdade de tipo e lexema, sem importar
+Acorn em tempo de execução. `tokenizer.ts` mantém sua reexportação pública para
+compatibilidade. Os laboratórios importam a comparação leve; o parser permanece
+no worker de análise. Não houve alteração nos formatos dos resultados públicos.
+
+Cada editor invalida leituras de arquivo pendentes por geração quando mudam
+código, nome, processamento ou revisão da área de trabalho. Leituras mais antigas,
+erros antigos e componentes desmontados não podem sobrescrever a entrada atual.
+A revisão também muda em Limpar, Inverter e Carregar exemplo, mesmo quando as
+strings anteriores já estavam vazias.
+
+Os benchmarks têm configuração TypeScript de ambiente Node separada da aplicação,
+mas participam da verificação estrita do build. As ferramentas temporárias de QA
+do navegador não foram adicionadas às dependências do projeto.
+
+## Diagrama da arquitetura real
+
+```mermaid
+flowchart LR
+  U["Pessoa: código, arquivos e exemplos"] --> A["App: versões e estado da análise"]
+  A --> E["CodeEditor: Monaco local"]
+  E --> A
+  A --> W["analysis.worker"]
+  W --> C["analyzeCode: parser, correspondência e algoritmos"]
+  C --> W
+  W --> R["AnalysisResult"]
+  R --> P["AnalysisPanel: métricas, filtros e abas"]
+  P --> D["AlignedDiff, DPMatrix e MovementGraph"]
+  P --> L["Algorithm Lab"]
+  L --> SW["lab.worker: alinhamento experimental"]
+  SW --> SA["Sequence Alignment com eventos opcionais"]
+  L --> LI["LIS com eventos opcionais"]
+  L --> H["useAlgorithmPlayback: temporizador e navegação"]
+```
+
+O diagrama usa workers do navegador, não um servidor remoto. O motor também pode
+ser chamado diretamente nos testes sem React ou worker. `src/types/index.ts`
+define `ParsedFunction`, `CodeToken`, `AlignmentResult`, `LISResult` e
+`AnalysisResult`; `src/types/visualization.ts` define os eventos incrementais e os
+resultados instrumentados. Detalhes do laboratório estão em [Visualização](visualizacao.md).
+
+## Estados e ciclo de vida
+
+`App` mantém código original/modificado, nomes dos arquivos, modo script/módulo,
+exemplo selecionado, última análise, erro, indicador busy e aba ativa. O snapshot
+de entrada da última análise permite derivar o estado desatualizado sem alterar
+as métricas antigas. Carregar exemplo e Limpar descartam o resultado anterior;
+Inverter altera as versões e sinaliza desatualização quando os dados mudam.
+
+Cada análise cria um worker, que é terminado ao concluir ou falhar; desmontar App
+também o encerra. Os editores ficam read-only durante a análise. Leituras de arquivo
+mais antigas não podem sobrescrever uma geração nova de código, nomes ou ações.
+Os erros sintáticos identificam versão, linha e coluna; duplicatas e limites têm
+mensagens próprias. Falhas de worker orientam a recarregar e tentar novamente.
+
+O painel mantém filtro e função selecionada. O laboratório tem uma cópia separada
+de custos/ordem: não modifica a análise principal. Chaves de dataset desmontam a
+reprodução ao trocar função, parâmetros, ordem ou orientação. A troca de aba
+remove o laboratório; o cleanup cancela temporizadores e workers. A paginação
+mantém o número de elementos DOM limitado, sem descartar dados do resultado.
+
+## Entrega estática
+
+O Vite usa a base do repositório no Pages. HTML, CSS, módulos dinâmicos e workers
+são servidos estaticamente; somente o build requer Node. O workflow executa
+validações antes de preparar o artefato `dist/`. A habilitação e a verificação do
+serviço remoto são passos explícitos descritos em [Publicação](publicacao.md).

@@ -1,5 +1,5 @@
 import { describeAlignmentCell } from '../../algorithms/sequenceAlignment'
-import { tokensEqual } from '../../core/tokenizer'
+import { tokensEqual } from '../../core/tokenComparison'
 import { useEffect, useMemo, useState } from 'react'
 import type { AlignmentPoint, FunctionComparison } from '../../types'
 import type {

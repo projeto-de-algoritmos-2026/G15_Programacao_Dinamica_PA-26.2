@@ -113,12 +113,13 @@ pre {
 }
 .skip-link {
   position: fixed;
-  top: -100px;
+  top: 10px;
+  clip-path: inset(50%);
   left: 10px;
   z-index: 100;
   background: var(--surface);
   padding: 12px;
 }
 .skip-link:focus {
-  top: 10px;
+  clip-path: none;
 }

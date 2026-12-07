@@ -1,6 +1,6 @@
 import { sequenceAlignment } from './sequenceAlignment'
 import { longestIncreasingSubsequence } from './lis'
-import { tokensEqual } from '../core/tokenizer'
+import { tokensEqual } from '../core/tokenComparison'
 import type { AlignmentCosts, CodeToken } from '../types'
 import { MAX_ALIGNMENT_STEPS, MAX_LIS_ELEMENTS } from '../types/visualization'
 import type {

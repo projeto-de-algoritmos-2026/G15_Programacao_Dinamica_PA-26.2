@@ -1,78 +1,138 @@
-# Complexidade e movimentos mínimos
+# Análise de complexidade
 
-## Algoritmos
+## Notação
 
-| Etapa | Tempo | Espaço auxiliar/resultado |
-| --- | --- | --- |
-| Sequence Alignment, n e m elementos | `O((n+1)(m+1))` | `O((n+1)(m+1))` |
-| Backtracking de alinhamento | `O(n+m)` | `O(n+m)` |
-| LIS, k números | `O(k²)` | `O(k)` |
-| Reconstrução da LIS | `O(k)` | `O(k)` |
-| Agrupamento e correspondência, F funções | `O(F)` esperado | `O(F)` |
-| Construção da sequência de posições | `O(F)` esperado | `O(F)` |
+- S: soma dos tamanhos dos dois arquivos de código.
+- F: soma das declarações de função suportadas nas duas versões.
+- k: quantidade de funções correspondentes por nomes únicos.
+- aᵣ e bᵣ: quantidades de tokens no par de funções r, para `1 ≤ r ≤ k`.
+- n e m: comprimentos de uma única entrada do Sequence Alignment.
+- ℓ: comprimento máximo de lexema considerado na comparação de tokens.
 
-O alinhamento armazena a matriz inteira para a futura visualização; não utiliza
-otimização de memória por duas linhas. O espaço da LIS inclui os vetores DP,
-predecessores, índices e elementos reconstruídos.
+Quantidade de funções e quantidade de tokens são variáveis distintas. Uma função
+pode ser muito grande mesmo quando k é pequeno. A aplicação inteira não tem um
+único limite O(n²) que descreva adequadamente todos os estágios.
 
-Os custos acima assumem acesso a mapas e comparação de elementos em tempo
-constante. Em particular, a API genérica de alinhamento exige comparador `O(1)`
-para a garantia usual `O(nm)`. No motor, a comparação lexical usa strings de
-tokens; para lexemas de comprimento máximo L, um limite conservador é `O(nmL)`.
+## Sequence Alignment
 
-O Acorn é responsável pelo custo de parsing. Após a AST e os tokens, a seleção
-das declarações e a distribuição dos tokens são lineares nos nós do nível
-superior e na quantidade de tokens. As declarações selecionadas não se sobrepõem,
-permitindo um único cursor. O armazenamento inclui AST temporária, tokens e
-trechos de código, proporcional ao tamanho da entrada em condições usuais.
+A implementação armazena `(n+1)(m+1)` células. A origem e as bordas contabilizam
+`1+n+m`; o interior contabiliza `nm`. São feitas três consultas de predecessor por
+célula interna, com número constante de operações aritméticas. Portanto:
+
+- Tempo: O(nm), ou O((n+1)(m+1)) incluindo sequências vazias.
+- Espaço: O(nm), com a mesma forma precisa para entradas vazias.
+- Backtracking: no máximo n+m movimentos, tempo e espaço O(n+m).
+- Operações, caminho e sequências alinhadas: O(n+m) adicionais.
+
+Não se usa a variante de duas linhas: a matriz completa é parte do resultado e
+alimenta o laboratório. Com entradas muito assimétricas, as bordas ainda precisam
+ser armazenadas e retornadas. A comparação genérica precisa ser O(1) para a forma
+usual O(nm). Ao comparar lexemas de strings, um limite conservador inclui ℓ,
+resultando em O(nmℓ). A alocação das matrizes ocorre após a checagem de limites.
+
+## Longest Increasing Subsequence
+
+Para k posições, os laços fazem exatamente:
+
+```text
+0 + 1 + 2 + ... + (k−1) = k(k−1)/2 comparações
+```
+
+A inicialização dos vetores L/predecessores e a seleção dos finais são O(k).
+A reconstrução visita no máximo k índices, seguindo predecessores estritamente
+menores, e depois inverte o caminho. Tempo total O(k²), espaço auxiliar e de saída
+O(k). Aumentos em L e atualizações de predecessor dependem dos dados; a quantidade
+de comparações não depende da ordem dos valores. Entrada vazia retorna vetores vazios.
+
+## Parser, tokenização e correspondência
+
+O custo do parsing pertence ao Acorn. Sob as condições usuais de análise lexical
+e sintática, o trabalho é proporcional ao tamanho S do código; particularidades
+internas do parser e profundidade sintática também afetam o comportamento prático.
+O CodeTrace não afirma uma garantia adicional sobre todas as entradas do Acorn.
+
+Tokens com localização são coletados durante o parsing. Depois da AST, o parser
+percorre declarações de nível superior e distribui tokens com um cursor crescente.
+Declarações selecionadas não se sobrepõem; não há varredura completa do arquivo
+para cada função. O custo adicional é linear nos nós desse nível e nos tokens.
+AST temporária, tokens, localizações e trechos de fonte ocupam espaço proporcional
+à entrada em condições usuais.
+
+Correspondência agrupa funções em mapas por nome, detecta duplicatas e encontra
+pares em O(F) esperado, com O(F) de memória. A sequência de posições também usa
+mapas e O(F) esperado. Esses limites assumem operações de mapa e tratamento de
+nomes em tempo constante; nomes/lexemas de tamanho variável acrescentam seu custo.
 
 ## Motor completo
 
-Para k funções correspondentes, com n_i e m_i tokens no par i, o trabalho de
-programação dinâmica é:
+Defina `M = Σᵣ (aᵣ+1)(bᵣ+1)`, a soma de células de todos os pares. Desconsiderando
+fatores de comparação de strings, o trabalho é:
 
 ```text
-Tempo:  O(k² + Σ (n_i+1)(m_i+1))
-Espaço: O(k  + Σ (n_i+1)(m_i+1))
+Tempo:  custo do Acorn + O(F + k² + M)
+Espaço: memória do parsing/tokens + O(F + k + M)
 ```
 
-Somam-se o custo do Acorn, as strings/tokens extraídos e o trabalho linear de
-correspondência. A expressão assume comparação de tokens constante; com o limite
-L para comprimento dos lexemas, o somatório temporal pode receber o fator L.
-O resultado conserva as matrizes de todos os pares, portanto os espaços se somam.
-Entradas vazias são tratadas sem acessar uma posição inexistente da LIS.
+Com limite ℓ para os lexemas, o termo temporal de alinhamento pode ser escrito
+O(Mℓ). As matrizes de todos os pares permanecem no resultado; por isso seus espaços
+se somam. O caminho de cada alinhamento também é retornado e fica coberto pelo
+limite com bordas. Objetos de função/tokens são reutilizados por referência quando
+possível, sem transformar o algoritmo em comparação de componentes React.
 
-## Por que k − LIS é o mínimo
+O worker transfere os resultados ao React por structured clone. Esse passo tem
+custo proporcional aos dados serializados e pode elevar o pico de memória. O
+processamento em worker mantém a UI disponível, mas não elimina os custos quadráticos.
 
-Considere somente os k nomes únicos presentes nas duas versões. Uma movimentação
-consiste em retirar uma função e reinseri-la em outra posição; adições e remoções
-são classificadas separadamente.
+## Instrumentação e apresentação
 
-1. As funções que não forem movidas devem manter sua ordem relativa. Ao mapear
-   cada nome para sua posição posterior, elas formam uma subsequência crescente.
-   Logo, no máximo `LIS.length` funções podem permanecer sem movimento, e ao
-   menos `k − LIS.length` precisam ser movidas.
-2. Escolhendo uma LIS, é possível manter suas funções e reinserir todas as demais
-   em torno delas, seguindo a ordem posterior. Isso usa um movimento para cada
-   função fora da LIS, atingindo exatamente `k − LIS.length`.
+Os algoritmos aceitam callbacks opcionais. Sem callbacks, não mantêm um histórico
+por passo. Quando habilitado:
 
-O limite inferior é atingível, portanto a quantidade e o conjunto selecionado
-são ótimos nesse modelo. O conjunto pode não ser único. Os testes verificam o
-resultado contra subconjuntos enumerados independentemente para todas as 24
-permutações de quatro funções, além de exemplos com adições e remoções.
+| Registro | Quantidade e espaço adicional |
+| --- | --- |
+| Células do alinhamento | O((n+1)(m+1)) eventos escalares |
+| Comparações e finais da LIS | O(k²) eventos escalares |
+| Reconstrução da LIS | O(k) eventos |
 
-Essa prova estabelece uma explicação mínima da reorganização entre duas
-observações. Ela não revela quais edições históricas foram realizadas. Uma
-função selecionada para mover pode até ter o mesmo índice absoluto nos dois
-arquivos: o que importa é sua ordem relativa às funções mantidas.
+Nenhum evento contém uma cópia integral da matriz ou dos vetores. O replay da LIS
+recompõe os vetores em O(eventos visitados + k) por quadro; o limite de animação
+mantém esse custo limitado. O contador de comparações pode continuar ativo sem
+armazenar eventos. Duração instrumentada inclui o custo de callbacks e registro;
+velocidade da animação é uma escolha visual, não uma medição de desempenho.
 
-## Limites práticos
+Limites da interface:
 
-Funções muito extensas podem esgotar memória por causa das matrizes quadráticas.
-O motor é síncrono e aceita limites opcionais antes da alocação das matrizes.
-A interface o executa em Web Worker e impõe limites de caracteres, funções e
-células; não há truncamento silencioso. Não há análise semântica,
-correspondência por similaridade, detecção de renomeação ou comparação de conteúdo
-fora das declarações suportadas. Mudanças de ambiente e quebras de linha com
-efeito na gramática podem alterar comportamento sem modificar os tokens usados
-na comparação.
+- 100.000 caracteres por versão e 100.000 bytes por arquivo importado.
+- 500 declarações somadas nas duas versões.
+- 2.000.000 de células somadas entre funções correspondentes, antes da alocação.
+- Registro animado até 2.500 células SA ou 80 elementos LIS.
+- Renderização por páginas: 16×16 células, 30 índices, 20 funções por coluna e
+  80 operações de diff, preservando acesso aos demais dados.
+
+Entradas acima do limite de processamento são recusadas explicitamente. Entradas
+acima apenas do limite de animação continuam mostrando o resultado final completo
+por páginas. Uma matriz de até 16 linhas pode ser exibida sem rolagem vertical
+interna; a rolagem horizontal continua disponível quando necessária.
+
+## Por que k − LIS é o mínimo de movimentos
+
+Considere k funções com identificadores únicos em ambas as versões. Uma
+movimentação remove uma função de sua posição e a reinsere em outro local.
+
+1. As funções não movidas conservam sua ordem relativa. Na sequência de posições
+   posteriores lida em ordem original, elas formam uma subsequência crescente.
+   No máximo L funções podem permanecer, onde L é o comprimento de uma LIS.
+   Logo, qualquer explicação exige ao menos k−L funções movidas.
+2. Escolha uma LIS e mantenha suas funções na ordem. Cada função restante pode ser
+   reinserida uma vez no intervalo apropriado entre essas funções, seguindo a
+   ordem posterior. Assim se alcança a ordem desejada com k−L movimentos.
+
+O limite inferior é atingível; a quantidade é mínima nesse modelo. Adições e
+remoções não participam da sequência. Uma função a mover pode até manter o mesmo
+índice absoluto em dois arquivos: sua posição relativa é que importa. Várias LIS
+podem ser ótimas; o desempate seleciona uma delas, sem revelar o histórico real.
+
+A validação inclui as 24 permutações de quatro funções e uma busca independente
+por remoção/reinserção nas 120 permutações de cinco funções. Isso complementa a
+prova, sem substituí-la. Os [experimentos](experimentos.md) medem tempo de execução
+em tamanhos finitos; não demonstram formalmente a complexidade assintótica.

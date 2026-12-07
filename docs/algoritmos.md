@@ -112,3 +112,99 @@ do melhor final por índice e cada índice visitado durante a reconstrução. O
 vetor L e os predecessores podem ser recompostos aplicando as mudanças escalares.
 A memória O(n) da LIS continua válida quando não se armazenam os eventos; a
 visualização detalhada acrescenta O(n²) de memória para seu registro.
+
+## Precisão numérica e revisão da etapa 5
+
+As condições de contorno são acumuladas a partir da célula anterior, com a mesma
+adição usada na recorrência e no backtracking. Matematicamente continuam sendo
+`i × gap` e `j × gap`. Em IEEE 754, multiplicar `6 × 0.1` pode produzir valor
+diferente de `5 × 0.1 + 0.1`; comparar essas duas formas no backtracking podia
+impedir seu avanço. O uso consistente da adição corrige o caso sem tolerâncias
+arbitrárias que mudariam a política de desempate. Valores fracionários continuam
+sujeitos à representação numérica de JavaScript. Testes independentes usam uma
+tolerância apenas para comparar somas calculadas em ordens distintas.
+
+`resolveAlignmentCosts` compartilha a validação entre o algoritmo e o motor,
+inclusive quando não há funções correspondentes. A LIS rejeita sequências com
+posições ausentes em arrays esparsos, evitando elementos `undefined` na saída.
+As recorrências, complexidades e desempates continuam os mesmos.
+
+## Exemplo calculado de alinhamento
+
+Considere o trecho `return a + 1;` transformado em `return a + 2;`. Os tokens são
+`[return, a, +, 1, ;]` e `[return, a, +, 2, ;]`. Com match 0, mismatch 3 e gap 2,
+a matriz abaixo foi conferida executando a implementação do repositório.
+
+| Original / Modificada | ∅ | return | a | + | 2 | ; |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ∅ | 0 | 2 | 4 | 6 | 8 | 10 |
+| return | 2 | 0 | 2 | 4 | 6 | 8 |
+| a | 4 | 2 | 0 | 2 | 4 | 6 |
+| + | 6 | 4 | 2 | 0 | 2 | 4 |
+| 1 | 8 | 6 | 4 | 2 | 3 | 5 |
+| ; | 10 | 8 | 6 | 4 | 5 | 3 |
+
+D[4][4] compara `1` e `2`. Os candidatos são `D[3][3]+3 = 3`,
+`D[3][4]+2 = 4` e `D[4][3]+2 = 4`. A diagonal é escolhida. O caminho final é
+`(0,0),(1,1),(2,2),(3,3),(4,4),(5,5)`. As operações são match, match, match,
+substitution e match; custo ótimo 3. A matriz completa permite visualizar as
+alternativas, embora o resultado use somente um caminho ótimo.
+
+Este exemplo é um trecho didático passado diretamente ao algoritmo genérico.
+Na aplicação, o parser fornece os tokens da declaração completa, incluindo nome,
+parâmetros e corpo. Espaços e comentários são ignorados fora de literais, mas os
+lexemas de identificadores, operadores e valores são preservados. Isso é comparação
+lexical, não interpretação ou execução do código.
+
+## Exemplo da disciplina: LIS
+
+Para a sequência `[2,3,14,5,9,8,4]`, a implementação retorna:
+
+| Índice (base 0) | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Valor | 2 | 3 | 14 | 5 | 9 | 8 | 4 |
+| L | 1 | 2 | 3 | 3 | 4 | 4 | 3 |
+| Predecessor | −1 | 0 | 1 | 1 | 3 | 3 | 1 |
+
+O primeiro final com comprimento 4 é o índice 4, valor 9. Seguindo predecessores:
+`4 → 3 → 1 → 0 → −1`. A inversão produz índices `[0,1,3,4]`, elementos
+`[2,3,5,9]` e comprimento **4**. Há outra solução de mesmo comprimento terminada
+em 8; o desempate mantém o primeiro final ótimo, de acordo com os laços existentes.
+
+No cenário de apresentação do CodeTrace, a ordem original das correspondentes é
+`[subtotal,hasStock,label]` e a nova ordem é `[hasStock,label,subtotal]`. O motor
+converte cada nome original para sua posição nova: `[2,0,1]`. Obtém L `[1,1,2]`,
+predecessores `[-1,-1,1]` e LIS `[0,1]`, cujos nomes são hasStock e label.
+O complemento contém subtotal, que também tem uma alteração interna. É uma
+explicação mínima de um movimento, independentemente da modificação de tokens.
+A prova de `k − LIS` no modelo remover/reinserir está em [Complexidade](complexidade.md).
+
+## Integração dos algoritmos
+
+```mermaid
+flowchart TD
+  A["Código original e modificado"] --> B["Acorn: parser e tokens com localização"]
+  B --> C["Declarações nomeadas no nível superior"]
+  C --> D["Correspondência por nomes únicos"]
+  D --> E["Adicionadas e removidas"]
+  D --> F["Pares correspondentes"]
+  F --> G["Sequence Alignment por tokens"]
+  F --> H["Posições novas na ordem original"]
+  H --> I["LIS e conjunto mínimo de movimentos"]
+  G --> J["Relatório: conteúdo e organização"]
+  I --> J
+  E --> J
+```
+
+O motor valida limites antes das matrizes e consolida indicadores independentes:
+`modified` depende da igualdade das sequências; `reordered` depende da explicação
+mínima escolhida. `added` e `removed` não entram na LIS. O worker entrega o relatório
+aos componentes de interface; os laboratórios usam esses tokens e posições para
+executar o mesmo núcleo com metadados opcionais, sem resultados simulados.
+
+## Referências
+
+- KLEINBERG, Jon; TARDOS, Éva. *Algorithm Design*. 1. ed. Pearson/Addison-Wesley,
+  2005 (© 2006). [Editora](https://www.pearson.com/en-us/subject-catalog/p/Kleinberg-Algorithm-Design/P200000003259?view=educator).
+- WAYNE, Kevin. [Dynamic Programming I](https://www.cs.princeton.edu/~wayne/kleinberg-tardos/pdf/06DynamicProgrammingI.pdf), slides de apoio ao livro.
+- Material/FigJam da disciplina: **TODO: inserir o link autorizado utilizado pela turma**.
