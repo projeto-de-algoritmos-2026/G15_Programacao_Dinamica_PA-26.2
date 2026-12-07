@@ -5,9 +5,11 @@ const PAGE = 20
 export function MovementGraph({
   order,
   result,
+  compact = false,
 }: {
   order: FunctionOrderAnalysis
   result?: AnalysisResult
+  compact?: boolean
 }) {
   const [selected, setSelected] = useState('')
   const [leftPage, setLeftPage] = useState(0)
@@ -29,55 +31,64 @@ export function MovementGraph({
   return (
     <section className="movement-graph">
       <div className="section-heading">
-        <h3>Grafo de movimentações</h3>
+        <h3>{compact ? 'Antes → Depois' : 'Grafo de movimentações'}</h3>
         <span>
           Mínimo: <strong>{order.minimumMovements} movimentos</strong>
         </span>
       </div>
       <p className="caption">
-        Nomes únicos correspondentes. Selecione uma função para destacar a
-        conexão e seus detalhes. Páginas de 20 funções por coluna.
+        Selecione uma função para acompanhar sua posição nas duas versões.
       </p>
       <div className="legend">
-        <span className="badge preserved">Linha contínua · LIS</span>
-        <span className="badge moved">Tracejado · possível movimento</span>
-        <span className="badge modified">Modificada · rótulo M</span>
+        <span className="badge preserved">
+          {compact ? 'Ordem mantida' : 'Linha contínua · LIS'}
+        </span>
+        <span className="badge moved">Possível movimento</span>
+        <span className="badge modified">Conteúdo alterado · M</span>
       </div>
-      <div className="graph-navigation">
-        {[leftPage, rightPage].map((page, column) => (
-          <label key={column}>
-            {column === 0 ? 'Ordem original' : 'Nova ordem'}
-            <select
-              aria-label={
-                column === 0
-                  ? 'Página da ordem original'
-                  : 'Página da nova ordem'
-              }
-              value={page}
-              onChange={(event) =>
-                (column === 0 ? setLeftPage : setRightPage)(
-                  Number(event.target.value),
-                )
-              }
-            >
-              {Array.from(
-                {
-                  length: Math.max(
-                    1,
-                    Math.ceil(order.beforeOrder.length / PAGE),
+      {(order.beforeOrder.length > PAGE || !compact) && (
+        <div className="graph-navigation">
+          {[leftPage, rightPage].map((page, column) => (
+            <label key={column}>
+              {column === 0 ? 'Ordem original' : 'Nova ordem'}
+              <select
+                aria-label={
+                  column === 0
+                    ? 'Página da ordem original'
+                    : 'Página da nova ordem'
+                }
+                value={page}
+                onChange={(event) =>
+                  (column === 0 ? setLeftPage : setRightPage)(
+                    Number(event.target.value),
+                  )
+                }
+              >
+                {Array.from(
+                  {
+                    length: Math.max(
+                      1,
+                      Math.ceil(order.beforeOrder.length / PAGE),
+                    ),
+                  },
+                  (_, index) => (
+                    <option key={index} value={index}>
+                      {index * PAGE + 1}–
+                      {Math.min(order.beforeOrder.length, (index + 1) * PAGE)}
+                    </option>
                   ),
-                },
-                (_, index) => (
-                  <option key={index} value={index}>
-                    {index * PAGE + 1}–
-                    {Math.min(order.beforeOrder.length, (index + 1) * PAGE)}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
-        ))}
-      </div>
+                )}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+      {compact && (
+        <div className="graph-column-labels">
+          <span>Antes</span>
+          <span>Depois</span>
+        </div>
+      )}
       <div
         className="graph-scroll"
         role="region"
@@ -140,7 +151,8 @@ export function MovementGraph({
                 key={`${column}-${name}`}
                 role="button"
                 tabIndex={0}
-                aria-label={`Selecionar ${name} na ${column === 0 ? 'ordem original' : 'nova ordem'}`}
+                aria-labelledby={`${marker}-${column}-${index}-name ${marker}-${column}-${index}-status`}
+                aria-describedby={`${marker}-${column}-${index}-description`}
                 aria-pressed={selected === name}
                 onClick={() => select(name)}
                 onKeyDown={(event) => {
@@ -151,10 +163,19 @@ export function MovementGraph({
                 }}
                 className={`graph-node ${selected === name ? 'graph-selected' : ''}`}
               >
-                <title>
-                  {name} · {stationary.has(name) ? 'LIS' : 'Mover'}
+                <desc
+                  style={{ display: 'none' }}
+                  id={`${marker}-${column}-${index}-description`}
+                >
+                  Selecionar {name} na{' '}
+                  {column === 0 ? 'ordem original' : 'nova ordem'} ·{' '}
+                  {stationary.has(name)
+                    ? compact
+                      ? 'Manter'
+                      : 'LIS'
+                    : 'Mover'}
                   {modified.has(name) ? ' · Modificada' : ''}
-                </title>
+                </desc>
                 <rect
                   x={column === 0 ? 5 : 605}
                   y={index * 50 + 5}
@@ -162,18 +183,27 @@ export function MovementGraph({
                   height="40"
                   rx="4"
                 />
-                <text x={column === 0 ? 15 : 615} y={index * 50 + 30}>
+                <text
+                  id={`${marker}-${column}-${index}-name`}
+                  x={column === 0 ? 15 : 615}
+                  y={index * 50 + 30}
+                >
                   {(column === 0 ? leftPage : rightPage) * PAGE + index + 1}.{' '}
-                  {name.length > 20 ? `${name.slice(0, 19)}…` : name}
+                  {name.length > 20 ? `${name.slice(0, 19)}…` : name}{' '}
                 </text>
                 <text
+                  id={`${marker}-${column}-${index}-status`}
                   x={column === 0 ? 230 : 830}
                   y={index * 50 + 30}
                   className={
                     stationary.has(name) ? 'svg-preserved' : 'svg-moved'
                   }
                 >
-                  {stationary.has(name) ? 'LIS' : 'Mover'}
+                  {stationary.has(name)
+                    ? compact
+                      ? 'Manter'
+                      : 'LIS'
+                    : 'Mover'}
                   {modified.has(name) ? ' M' : ''}
                 </text>
               </g>
@@ -181,19 +211,22 @@ export function MovementGraph({
           )}
         </svg>
       </div>
-      <p className="caption">
-        Conexões entre páginas aparecem ao selecionar a função; os nomes
-        completos estão nos detalhes e nas descrições acessíveis.
-      </p>
+      {order.beforeOrder.length > PAGE && (
+        <p className="caption">
+          Conexões entre páginas aparecem ao selecionar a função; os nomes
+          completos estão nos detalhes e nas descrições acessíveis.
+        </p>
+      )}
       {selected && (
         <div className="graph-detail">
           <h4>{selected}()</h4>
           <p>
-            Posição entre correspondentes: {order.beforeOrder.indexOf(selected)}{' '}
-            → {order.afterOrder.indexOf(selected)} (base 0).{' '}
+            Posição entre correspondentes:{' '}
+            {order.beforeOrder.indexOf(selected) + 1} →{' '}
+            {order.afterOrder.indexOf(selected) + 1}.{' '}
             {stationary.has(selected)
-              ? 'Pertence à LIS.'
-              : 'Fora da LIS; candidata ao conjunto mínimo.'}{' '}
+              ? 'Mantida na ordem relativa.'
+              : 'Possível movimento na explicação mínima.'}{' '}
             {modified.has(selected)
               ? 'Tokens modificados.'
               : 'Tokens preservados.'}
@@ -210,7 +243,7 @@ export function MovementGraph({
           )}
         </div>
       )}
-      {result && (
+      {result && !compact && (
         <div className="separate-functions">
           <div className="added">
             <strong>Adicionadas (fora da LIS)</strong>
@@ -222,19 +255,21 @@ export function MovementGraph({
           </div>
         </div>
       )}
-      <dl className="algorithm-facts">
-        <div>
-          <dt>Posições novas na ordem original (base 0)</dt>
-          <dd>[{order.positions.join(', ')}]</dd>
-        </div>
-        <div>
-          <dt>Funções mantidas na LIS</dt>
-          <dd>{order.stationary.join(', ') || 'Nenhuma'}</dd>
-        </div>
-      </dl>
+      {!compact && (
+        <dl className="algorithm-facts">
+          <div>
+            <dt>Posições novas na ordem original (base 0)</dt>
+            <dd>[{order.positions.join(', ')}]</dd>
+          </div>
+          <div>
+            <dt>Funções mantidas na LIS</dt>
+            <dd>{order.stationary.join(', ') || 'Nenhuma'}</dd>
+          </div>
+        </dl>
+      )}
       <p className="caption">
-        Podem existir várias LIS ótimas. Esta explicação mínima não identifica
-        os movimentos históricos do desenvolvedor.
+        As linhas mostram uma explicação com o menor número de movimentos entre
+        funções em comum. Outras explicações mínimas podem existir.
       </p>
     </section>
   )

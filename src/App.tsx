@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowLeftRight,
-  CircleCheck,
   Code2,
   LoaderCircle,
   Play,
@@ -10,11 +9,6 @@ import {
 } from 'lucide-react'
 import type { AnalysisResult } from './types'
 import { Header } from './components/Header'
-const CodeEditor = lazy(() =>
-  import('./components/CodeEditor').then((module) => ({
-    default: module.CodeEditor,
-  })),
-)
 import { AnalysisPanel } from './components/AnalysisPanel'
 import type { AnalysisTab } from './components/AnalysisPanel'
 import { refactoring } from './examples/refactoring'
@@ -22,6 +16,11 @@ import { reordering } from './examples/reordering'
 import { mixedChanges } from './examples/mixedChanges'
 import { presentation } from './examples/presentation'
 import './App.css'
+const CodeEditor = lazy(() =>
+  import('./components/CodeEditor').then((module) => ({
+    default: module.CodeEditor,
+  })),
+)
 const examples = [presentation, mixedChanges, refactoring, reordering]
 interface Run {
   result: AnalysisResult
@@ -44,18 +43,25 @@ export default function App() {
   const [tab, setTab] = useState<AnalysisTab>('overview')
   const worker = useRef<Worker | null>(null)
   useEffect(() => () => worker.current?.terminate(), [])
+  useEffect(() => {
+    if (!run) return
+    document.getElementById('analysis')?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+      block: 'start',
+    })
+  }, [run])
   const stale =
     !!run &&
     (run.before !== before ||
       run.after !== after ||
       run.sourceType !== sourceType)
-  function analyze() {
-    if (!before.trim() && !after.trim()) {
-      setError('Insira código em pelo menos uma versão para analisar.')
-      return
-    }
+  function analyze(beforeCode = before, afterCode = after, mode = sourceType) {
+    if (!beforeCode.trim() && !afterCode.trim()) return
     worker.current?.terminate()
     setError('')
+    setRun(null)
     setBusy(true)
     try {
       const task = new Worker(
@@ -74,39 +80,37 @@ export default function App() {
           setRun({
             result: event.data.result,
             duration: event.data.duration ?? 0,
-            before,
-            after,
-            sourceType,
+            before: beforeCode,
+            after: afterCode,
+            sourceType: mode,
           })
           setTab('overview')
-        } else {
-          setRun(null)
-          setError(event.data.error ?? 'Falha na análise.')
-        }
+        } else setError(event.data.error ?? 'Falha na comparação.')
         setBusy(false)
         task.terminate()
         worker.current = null
       }
       task.onerror = () => {
         setError(
-          'Não foi possível executar o processamento local. Recarregue a página e tente novamente.',
+          'Não foi possível comparar. Recarregue a página e tente novamente.',
         )
-        setRun(null)
         setBusy(false)
         task.terminate()
         worker.current = null
       }
-      task.postMessage({ before, after, sourceType })
+      task.postMessage({
+        before: beforeCode,
+        after: afterCode,
+        sourceType: mode,
+      })
     } catch {
-      setRun(null)
       setBusy(false)
-      setError('Não foi possível iniciar o processamento neste navegador.')
+      setError('Não foi possível iniciar a comparação neste navegador.')
     }
   }
-  function loadExample() {
+  function loadExample(id = example, compareNow = false) {
     setEditorRevision((current) => current + 1)
-    const selected =
-      examples.find((item) => item.id === example) ?? mixedChanges
+    const selected = examples.find((item) => item.id === id) ?? presentation
     setBefore(selected.before)
     setAfter(selected.after)
     setBeforeName('pedido.original.js')
@@ -114,84 +118,140 @@ export default function App() {
     setSourceType('script')
     setError('')
     setRun(null)
+    if (compareNow) analyze(selected.before, selected.after, 'script')
   }
   return (
     <>
       <a className="skip-link" href="#main">
         Ir para o conteúdo
       </a>
-      <Header
-        onAlgorithms={() => {
-          setTab('algorithms')
-          document
-            .getElementById('analysis')
-            ?.scrollIntoView({ behavior: 'smooth' })
-        }}
-      />
+      <Header />
       <main id="main">
         <section className="workspace-heading">
           <div>
-            <div className="eyebrow">REVISÃO DE CÓDIGO / JAVASCRIPT</div>
-            <h1>Entenda a evolução do seu código.</h1>
-            <p>
-              Compare o conteúdo. Reconheça a reorganização. Explore o que
-              mudou.
+            <h1>Compare duas versões de código</h1>
+            <p>Veja o que mudou nas funções do seu JavaScript.</p>
+          </div>
+          <button
+            disabled={busy}
+            onClick={() => loadExample('presentation', true)}
+          >
+            <Code2 size={17} />
+            Testar com um exemplo
+          </button>
+        </section>
+        <section aria-labelledby="input-title">
+          <h2 id="input-title" className="step-title">
+            <span>1</span>Adicione as versões
+          </h2>
+          <p className="step-help">
+            Cole o código nos campos abaixo ou abra seus arquivos .js. Use
+            funções declaradas com function nome().
+          </p>
+          <Suspense
+            fallback={
+              <div className="editor-loading">Carregando editores…</div>
+            }
+          >
+            <div className="editors">
+              <CodeEditor
+                version="original"
+                value={before}
+                filename={beforeName}
+                busy={busy}
+                revision={editorRevision}
+                onError={setError}
+                onChange={setBefore}
+                onImport={(value, name) => {
+                  setBefore(value)
+                  setBeforeName(name)
+                }}
+              />
+              <CodeEditor
+                version="modificada"
+                value={after}
+                filename={afterName}
+                busy={busy}
+                revision={editorRevision}
+                onError={setError}
+                onChange={setAfter}
+                onImport={(value, name) => {
+                  setAfter(value)
+                  setAfterName(name)
+                }}
+              />
+            </div>
+          </Suspense>
+        </section>
+        <div className="comparison-actions">
+          <div>
+            <h2 className="step-title">
+              <span>2</span>Compare as versões
+            </h2>
+            <p className="step-help" role="status" aria-live="polite">
+              {busy
+                ? 'Comparando suas funções…'
+                : stale
+                  ? 'O código mudou. Compare novamente para atualizar o resultado.'
+                  : !before.trim() && !after.trim()
+                    ? 'Adicione código para começar ou teste com um exemplo.'
+                    : 'Tudo acontece no seu navegador. Seu código não é enviado.'}
             </p>
           </div>
-          <div className="local-label">
-            <span />
-            Processamento 100% local
-          </div>
-        </section>
-        <div
-          className="toolbar"
-          role="group"
-          aria-label="Ferramentas de comparação"
-        >
-          <button className="primary" disabled={busy} onClick={analyze}>
+          <button
+            className="primary compare-button"
+            disabled={busy || (!before.trim() && !after.trim())}
+            onClick={() => analyze()}
+          >
             {busy ? (
-              <LoaderCircle className="spin" size={16} />
+              <LoaderCircle className="spin" size={18} />
             ) : (
-              <Play size={16} />
+              <Play size={18} />
             )}
-            {busy ? 'Analisando…' : 'Analisar código'}
+            {busy
+              ? 'Comparando…'
+              : stale
+                ? 'Atualizar comparação'
+                : 'Comparar versões'}
           </button>
-          <div className="example-picker">
-            <label className="sr-only" htmlFor="example">
-              Exemplo demonstrativo
+        </div>
+        <details className="options-details">
+          <summary>Mais opções</summary>
+          <div className="options-content">
+            <label className="option-field" htmlFor="mode">
+              Tipo de JavaScript
+              <select
+                id="mode"
+                disabled={busy}
+                value={sourceType}
+                onChange={(event) =>
+                  setSourceType(event.target.value as 'script' | 'module')
+                }
+              >
+                <option value="script">Script .js</option>
+                <option value="module">Módulo ES (import/export)</option>
+              </select>
             </label>
-            <select
-              id="example"
-              value={example}
-              disabled={busy}
-              onChange={(event) => setExample(event.target.value)}
-            >
-              {examples.map((item) => (
-                <option value={item.id} key={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <button disabled={busy} onClick={loadExample}>
-              <Code2 size={16} />
-              Carregar exemplo
-            </button>
-          </div>
-          <div className="toolbar-end">
-            <label className="sr-only" htmlFor="mode">
-              Modo de parsing
-            </label>
-            <select
-              id="mode"
-              disabled={busy}
-              value={sourceType}
-              onChange={(event) =>
-                setSourceType(event.target.value as 'script' | 'module')
-              }
-            >
-              <option value="script">Script .js</option>
-              <option value="module">Módulo ES</option>
-            </select>
+            <div className="option-field">
+              <label htmlFor="example">Outros exemplos</label>
+              <div className="example-picker">
+                <select
+                  id="example"
+                  value={example}
+                  disabled={busy}
+                  onChange={(event) => setExample(event.target.value)}
+                >
+                  {examples.map((item) => (
+                    <option value={item.id} key={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                <button disabled={busy} onClick={() => loadExample()}>
+                  Carregar
+                </button>
+              </div>
+            </div>
             <button
               disabled={busy}
               onClick={() => {
@@ -219,113 +279,36 @@ export default function App() {
               }}
             >
               <Trash2 size={16} />
-              Limpar
+              Limpar tudo
             </button>
           </div>
-        </div>
-        <Suspense
-          fallback={
-            <div className="editor-loading">Carregando editores locais…</div>
-          }
-        >
-          <div className="editors">
-            <CodeEditor
-              version="original"
-              value={before}
-              filename={beforeName}
-              busy={busy}
-              revision={editorRevision}
-              onError={setError}
-              onChange={setBefore}
-              onImport={(value, name) => {
-                setBefore(value)
-                setBeforeName(name)
-              }}
-            />
-            <CodeEditor
-              version="modificada"
-              value={after}
-              filename={afterName}
-              busy={busy}
-              revision={editorRevision}
-              onError={setError}
-              onChange={setAfter}
-              onImport={(value, name) => {
-                setAfter(value)
-                setAfterName(name)
-              }}
-            />
-          </div>
-        </Suspense>
-        <div className="status-bar" role="status" aria-live="polite">
-          <span>
-            {busy ? (
-              <>
-                <LoaderCircle size={14} className="spin" />
-                Analisando com programação dinâmica…
-              </>
-            ) : error ? (
-              <>
-                <AlertCircle size={14} />
-                Análise indisponível
-              </>
-            ) : stale ? (
-              <>
-                <AlertCircle size={14} />
-                Código alterado · execute uma nova análise
-              </>
-            ) : run ? (
-              <>
-                <CircleCheck size={14} />
-                Análise concluída
-              </>
-            ) : (
-              <>Insira código ou carregue um exemplo para começar</>
-            )}
-          </span>
-          <span>
-            Limites: 100 mil caracteres/versão · 500 funções somadas · 2 milhões
-            de células
-          </span>
-        </div>
+          <p className="caption">
+            Limites: 100 mil caracteres por versão, 500 funções no total e 2
+            milhões de células de comparação.
+          </p>
+        </details>
         {error && (
           <div className="notice error" role="alert">
             <AlertCircle size={18} />
             <div>
-              <strong>Revise os dados de entrada</strong>
+              <strong>Não foi possível comparar</strong>
               <p>{error}</p>
             </div>
           </div>
         )}
-        {stale && (
-          <div className="notice warning" role="status">
-            <AlertCircle size={18} />
-            <div>
-              <strong>Resultados da análise anterior</strong>
-              <p>
-                O código ou modo de parsing mudou. Analise novamente para
-                atualizar todas as métricas e resultados abaixo.
-              </p>
-            </div>
-          </div>
+        {run && !stale && !busy && (
+          <AnalysisPanel
+            key={`${run.before}\u0000${run.after}\u0000${run.sourceType}`}
+            result={run.result}
+            duration={run.duration}
+            tab={tab}
+            onTab={setTab}
+          />
         )}
-        <AnalysisPanel
-          key={
-            run
-              ? `${run.before}\u0000${run.after}\u0000${run.sourceType}`
-              : 'empty'
-          }
-          result={run?.result ?? null}
-          duration={run?.duration ?? 0}
-          tab={tab}
-          onTab={setTab}
-        />
       </main>
       <footer className="app-footer">
-        <span>
-          CodeTrace <span>/</span> UnB · Projeto de Algoritmos
-        </span>
-        <span>Sequence Alignment + LIS · Sem envio de código</span>
+        <span>CodeTrace · UnB / Projeto de Algoritmos</span>
+        <span>Seu código fica no seu navegador.</span>
       </footer>
     </>
   )

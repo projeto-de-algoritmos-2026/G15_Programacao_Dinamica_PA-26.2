@@ -64,19 +64,24 @@ export function CodeEditor({
       <header className="editor-heading">
         <div>
           <span className={`version-mark ${version}`} />{' '}
-          <strong>Versão {version}</strong>
-          <span className="file-label" title={filename || 'sem título.js'}>
-            <FileCode2 size={14} /> {filename || 'sem título.js'}
+          <strong>{version === 'original' ? 'Antes' : 'Depois'}</strong>
+          <span className="file-label" title={filename}>
+            <FileCode2 size={14} />{' '}
+            {filename ||
+              (version === 'original'
+                ? 'Código original'
+                : 'Código modificado')}
           </span>
         </div>
         <button
-          className="icon-button"
+          className="upload-button"
           disabled={busy}
           onClick={() => input.current?.click()}
-          aria-label={`Importar arquivo ${version}`}
-          title={`Importar arquivo ${version}`}
+          aria-label={`Abrir .js da versão ${version}`}
+          title={`Abrir .js da versão ${version}`}
         >
-          <Upload size={16} />
+          <Upload size={15} />
+          Abrir .js
         </button>
         <input
           ref={input}
@@ -106,34 +111,45 @@ export function CodeEditor({
           }}
         />
       </header>
-      <Editor
-        height="400px"
-        language="javascript"
-        theme="codetrace"
-        value={value}
-        onChange={(next) => {
-          importRevision.current.request++
-          onChange(next ?? '')
-        }}
-        loading={<div className="editor-loading">Carregando editor local…</div>}
-        options={{
-          ariaLabel: `Código da versão ${version}`,
-          readOnly: busy,
-          minimap: { enabled: false },
-          fontSize: 14,
-          fontFamily:
-            '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
-          lineHeight: 23,
-          padding: { top: 16, bottom: 16 },
-          scrollBeyondLastLine: false,
-          automaticLayout: true,
-          tabSize: 2,
-          wordWrap: 'off',
-          renderLineHighlight: 'line',
-          overviewRulerLanes: 0,
-          folding: false,
-        }}
-      />
+      <div className="editor-body">
+        {!value && (
+          <p className="editor-placeholder">
+            {version === 'original'
+              ? 'Cole aqui a versão anterior…'
+              : 'Cole aqui a versão com as mudanças…'}
+          </p>
+        )}
+        <Editor
+          height="300px"
+          language="javascript"
+          theme="codetrace"
+          value={value}
+          onChange={(next) => {
+            importRevision.current.request++
+            onChange(next ?? '')
+          }}
+          loading={
+            <div className="editor-loading">Carregando editor local…</div>
+          }
+          options={{
+            ariaLabel: `Código da versão ${version}`,
+            readOnly: busy,
+            minimap: { enabled: false },
+            fontSize: 14,
+            fontFamily:
+              '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+            lineHeight: 23,
+            padding: { top: 16, bottom: 16 },
+            scrollBeyondLastLine: false,
+            automaticLayout: true,
+            tabSize: 2,
+            wordWrap: 'off',
+            renderLineHighlight: 'line',
+            overviewRulerLanes: 0,
+            folding: false,
+          }}
+        />
+      </div>
       <footer className="editor-footer">
         <span>JavaScript</span>
         <span>

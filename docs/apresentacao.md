@@ -10,7 +10,7 @@ no README e conferir o formato solicitado pela turma.
    Pages somente depois de o deploy ter sido aprovado e verificado.
 2. Abrir a URL exibida pelo preview com o prefixo do repositório; deixar o navegador
    em uma resolução desktop e os dois editores visíveis.
-3. Confirmar **Apresentação · revisão de estoque** no seletor. O cenário é pequeno
+3. Usar **Testar com um exemplo** para carregar o cenário de apresentação. Ele é pequeno
    e dispensa edição manual. Ter as [capturas](capturas.md) como apoio, sem usá-las
    para afirmar que uma execução ao vivo ocorreu se houver falha de ambiente.
 
@@ -24,19 +24,19 @@ no README e conferir o formato solicitado pela turma.
 
 ## Demonstração prática
 
-1. Clicar **Carregar exemplo** e **Analisar código**.
+1. Clicar **Testar com um exemplo**; a comparação é automática.
 2. Mostrar os códigos: legacyCoupon sai, shipping entra, subtotal passa de
    `qty * 10` para `qty * 12`; hasStock e label preservam seus tokens.
-3. Mostrar métricas: quatro funções em cada versão, cinco unidades analisadas
-   contando pares uma vez; uma adicionada, uma removida, uma modificada, duas
-   preservadas e um movimento mínimo. As contagens de modificação/movimento se sobrepõem.
+3. Mostrar os contadores: uma adicionada, uma removida, uma alterada e um
+   movimento mínimo. Em **Detalhes da comparação**, há quatro funções em cada
+   versão e duas com mesmo conteúdo. Alteração e movimento podem se sobrepor.
 4. Selecionar subtotal. Ela tem as duas classificações: modificada e reordenada.
-5. Abrir **Alterações de código** e observar a substituição de 10 por 12.
+5. Abrir **O que mudou** e observar a substituição de 10 por 12.
    Similaridade lexical não significa segurança, equivalência semântica ou ausência de bugs.
 
 ## Sequence Alignment
 
-1. Abrir **Algoritmos → Sequence Alignment Lab**, mantendo subtotal.
+1. Abrir **Entender os algoritmos (opcional) → Sequence Alignment Lab**, mantendo subtotal.
 2. Explicar: D[i][j] é o menor custo de alinhar os dois prefixos de tokens.
 3. Apresentar match 0, mismatch 3 e gap 2; explicar origem e bordas.
 4. Abrir **Subproblemas, recorrência e complexidade**. Relacionar as três opções:

@@ -158,8 +158,13 @@ resultados instrumentados. Detalhes do laboratório estão em [Visualização](v
 `App` mantém código original/modificado, nomes dos arquivos, modo script/módulo,
 exemplo selecionado, última análise, erro, indicador busy e aba ativa. O snapshot
 de entrada da última análise permite derivar o estado desatualizado sem alterar
-as métricas antigas. Carregar exemplo e Limpar descartam o resultado anterior;
+os dados antigos. O painel desatualizado é ocultado, e o botão passa a
+**Atualizar comparação**. Carregar exemplo e Limpar descartam o resultado anterior;
 Inverter altera as versões e sinaliza desatualização quando os dados mudam.
+**Testar com um exemplo** carrega as versões e compara os valores diretamente,
+sem depender da atualização assíncrona do estado dos editores. O resultado só
+aparece após comparar; opções e laboratório ficam recolhidos por padrão.
+O laboratório é carregado sob demanda e desmontado ao fechar ou trocar de aba.
 
 Cada análise cria um worker, que é terminado ao concluir ou falhar; desmontar App
 também o encerra. Os editores ficam read-only durante a análise. Leituras de arquivo

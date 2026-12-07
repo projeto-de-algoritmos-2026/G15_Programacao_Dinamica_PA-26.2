@@ -1,6 +1,7 @@
 # Visualização interativa dos algoritmos
 
-A aba Algoritmos usa exclusivamente as funções e os tokens extraídos da análise
+A seção **Entender os algoritmos (opcional)**, recolhida por padrão no resultado,
+usa exclusivamente as funções e os tokens extraídos da análise
 atual. A interface convencional permanece disponível e o laboratório não edita
 seus resultados nem os códigos dos editores.
 

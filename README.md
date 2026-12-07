@@ -25,7 +25,7 @@ uma ordem relativa que pode ser mantida e um conjunto mínimo de funções a mov
 Uma função pode ser modificada e reordenada ao mesmo tempo. O projeto complementa
 ferramentas convencionais de diff e não realiza análise semântica completa.
 
-![Visão geral do CodeTrace com dois editores, métricas e classificações de funções](docs/assets/screenshots/overview.png)
+![CodeTrace com os passos adicionar versões, comparar e ver o resultado](docs/assets/screenshots/overview.png)
 
 Análise real do exemplo **Apresentação · revisão de estoque**: uma função adicionada,
 uma removida, uma modificada, duas com tokens preservados e um movimento mínimo.
@@ -92,10 +92,11 @@ A sequência `[2, 0, 1]` produz LIS `[0, 1]`, preservando a ordem de `hasStock` 
 
 ### Grafo de movimentações
 
-![Grafo conectando as ordens original e modificada com subtotal selecionada e funções adicionadas e removidas separadas](docs/assets/screenshots/movement-graph.png)
+![Ordem das funções com subtotal selecionada e explicação mínima da reorganização](docs/assets/screenshots/movement-graph.png)
 
-As linhas contínuas identificam a LIS; o tracejado identifica um possível movimento.
-A marca M indica conteúdo modificado. Adições e remoções ficam fora da sequência.
+As linhas contínuas indicam a ordem relativa mantida; o tracejado indica um possível
+movimento. A marca M indica conteúdo modificado. Apenas funções em comum entram
+na sequência; adições e remoções aparecem nos contadores do resultado.
 
 ## Algoritmos utilizados
 
@@ -182,28 +183,26 @@ precisam estar enviadas ao repositório para aparecerem em uma nova clonagem.
 
 ## Uso
 
-1. Insira, cole ou importe as versões original e modificada. Para começar sem
-   editar, selecione **Apresentação · revisão de estoque** e **Carregar exemplo**.
-2. Escolha **Script .js** ou **Módulo ES** conforme a sintaxe e clique em
-   **Analisar código**. As versões podem estar vazias de um lado para estudar adições/remoções.
-3. Consulte métricas e filtros na **Visão geral**; selecione uma função.
-4. Em **Alterações de código**, examine os tokens preservados, adicionados,
-   removidos e substituídos. `∅` é um gap e não um token do código.
-5. Abra **Movimentações** para selecionar conexões e comparar as duas ordens.
-6. Em **Algoritmos → Sequence Alignment Lab**, selecione uma correspondente,
-   avance pelas células e use **Iniciar backtracking** ou **Resultado final**.
-7. Em **LIS Lab**, acompanhe L e predecessores. A orientação padrão reproduz o
-   motor; a alternativa converte a nova ordem em posições originais.
-8. Experimente custos ou ordem usando os controles locais. Uma nova análise
-   principal continua usando os custos padrão; os experimentos não a sobrescrevem.
+1. Em **Antes** e **Depois**, cole o código ou use **Abrir .js**.
+2. Clique em **Comparar versões**. Para conhecer o site sem preparar código,
+   clique em **Testar com um exemplo**: ele carrega e compara automaticamente.
+3. Em **Veja o resultado**, escolha uma função. **O que mudou** destaca o conteúdo
+   alterado; **Ordem das funções** mostra uma explicação mínima da reorganização.
 
-Total de funções analisadas = correspondentes + adicionadas + removidas,
-contando cada par uma vez. Preservadas = funções com tokens iguais, inclusive
-reordenadas. Modificação e movimentação podem se sobrepor.
+O filtro inicial mostra somente funções com mudanças. Escolha **Todas as funções**
+para ver também as preservadas. É possível deixar uma versão vazia para comparar
+adições ou remoções. Ao editar o código, clique em **Atualizar comparação**.
 
-Similaridade lexical = matches / total de operações de alinhamento × 100,
-agregada somente entre correspondentes. Sem tokens comparáveis, exibe **—**.
-Tempo de processamento é medido separadamente da reprodução da animação.
+Em **Mais opções**, ficam o modo **Módulo ES (import/export)**, os outros exemplos,
+a inversão e a limpeza das versões. O modo inicial é **Script .js**.
+
+Os dados técnicos ficam em **Detalhes da comparação**. Para explorar a programação
+dinâmica, abra **Entender os algoritmos (opcional)** e escolha **Sequence Alignment
+Lab** ou **LIS Lab**. Os experimentos não alteram a comparação principal.
+
+A comparação reconhece declarações como `function calcular() { return 10; }`
+no nível principal do arquivo. Conteúdo igual ignora espaços e comentários,
+mas não garante o mesmo comportamento. Uma função pode estar alterada e reordenada.
 
 ## Arquitetura
 
