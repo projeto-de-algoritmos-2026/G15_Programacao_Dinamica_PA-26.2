@@ -1,6 +1,6 @@
 import type { AnalysisResult } from '../types'
 
-/** Ratio of matching alignment columns across all corresponding functions. */
+/** Proporção de colunas com tokens iguais no alinhamento de todas as funções correspondentes. */
 export function calculateMetrics(result: AnalysisResult) {
   let matches = 0
   let columns = 0

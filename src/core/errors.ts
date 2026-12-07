@@ -37,7 +37,7 @@ export class DuplicateFunctionNamesError extends Error {
   }
 }
 
-/** Acorn syntax diagnostics carry pos and loc; unexpected failures are preserved. */
+/** Os diagnósticos de sintaxe do Acorn incluem pos e loc; falhas inesperadas são preservadas. */
 export function rethrowSyntaxError(
   error: unknown,
   version?: SourceVersion,

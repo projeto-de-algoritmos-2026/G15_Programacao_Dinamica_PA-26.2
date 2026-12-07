@@ -10,7 +10,7 @@ import type {
   LISStep,
 } from '../types/visualization'
 
-/** Events are incremental; timing includes observer overhead, never playback. */
+/** Os eventos são incrementais; o tempo inclui o custo do observador, nunca o da reprodução. */
 export function recordAlignment(
   before: readonly CodeToken[],
   after: readonly CodeToken[],

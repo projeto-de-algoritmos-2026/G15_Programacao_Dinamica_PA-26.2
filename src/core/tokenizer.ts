@@ -3,7 +3,7 @@ import type { Token } from 'acorn'
 import type { CodeToken, ParserOptions } from '../types'
 import { rethrowSyntaxError } from './errors'
 
-/** Shared by the standalone lexer and the parser's single Acorn pass. */
+/** Compartilhado pelo tokenizador independente e pela passagem única do parser Acorn. */
 export function toCodeToken(token: Token, source: string): CodeToken {
   if (!token.loc) throw new Error('Token locations must be enabled in Acorn.')
   return {
@@ -18,7 +18,7 @@ export function toCodeToken(token: Token, source: string): CodeToken {
   }
 }
 
-/** Ignores whitespace and comments outside literals. Does not validate grammar. */
+/** Ignora espaços e comentários fora dos literais. Não valida a gramática. */
 export function tokenize(
   source: string,
   options: ParserOptions = {},

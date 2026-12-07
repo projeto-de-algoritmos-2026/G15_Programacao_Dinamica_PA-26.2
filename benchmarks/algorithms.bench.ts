@@ -4,7 +4,7 @@ import { cpus, platform, release, arch, totalmem } from 'node:os'
 import { sequenceAlignment } from '../src/algorithms/sequenceAlignment'
 import { longestIncreasingSubsequence } from '../src/algorithms/lis'
 
-// Measures only pure algorithm calls. No visualization, observers, UI or assertions inside the timed region.
+// Mede apenas chamadas aos algoritmos puros. Visualização, observadores, interface e asserções ficam fora do intervalo medido.
 const SEED = 0xc0de2026
 const WARMUPS = 5
 const REPETITIONS = 21

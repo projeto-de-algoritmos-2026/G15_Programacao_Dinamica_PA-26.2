@@ -8,11 +8,11 @@ const lexemes = (source: string) => tokenize(source).map(token => [token.type, t
 describe('parseFunctions', () => {
   it('handles empty files and files without supported declarations', () => {
     expect(parseFunctions('')).toEqual([])
-    expect(parseFunctions('// no declarations\nconst f = () => 1;')).toEqual([])
+    expect(parseFunctions('// sem declarações\nconst f = () => 1;')).toEqual([])
   })
 
   it('extracts exact source, exclusive offsets, line ranges, tokens and relative position', () => {
-    const source = '// prefix\nconst n = 1;\nfunction first(x) {\n  return x + n;\n}\n\nfunction second() {}\n'
+    const source = '// prefixo\nconst n = 1;\nfunction first(x) {\n  return x + n;\n}\n\nfunction second() {}\n'
     const [first, second] = parseFunctions(source)
     expect(first).toMatchObject({ name: 'first', position: 0, startLine: 3, endLine: 5 })
     expect(second).toMatchObject({ name: 'second', position: 1, startLine: 7, endLine: 7 })
@@ -47,7 +47,7 @@ describe('parseFunctions', () => {
   })
 
   it('handles CRLF line numbers and Unicode identifiers', () => {
-    const source = '// header\r\nfunction ação() {\r\n return "😀";\r\n}'
+    const source = '// cabeçalho\r\nfunction ação() {\r\n return "😀";\r\n}'
     expect(parseFunctions(source)[0]).toMatchObject({ name: 'ação', startLine: 2, endLine: 4, end: source.length })
   })
 
@@ -73,8 +73,8 @@ describe('parseFunctions', () => {
 
 describe('tokenize', () => {
   it('ignores spaces, indentation, newlines and comments outside literals', () => {
-    expect(lexemes('function f(x){return x+1;}')).toEqual(lexemes('// header\nfunction /* name */ f ( x ) {\n\treturn x /* value */ + 1 ;\n}'))
-    expect(tokenize(' // comment\n/* only comments */')).toEqual([])
+    expect(lexemes('function f(x){return x+1;}')).toEqual(lexemes('// cabeçalho\nfunction /* nome */ f ( x ) {\n\treturn x /* valor */ + 1 ;\n}'))
+    expect(tokenize(' // comentário\n/* apenas comentários */')).toEqual([])
   })
 
   it('preserves identifiers, exact operators and literal values', () => {

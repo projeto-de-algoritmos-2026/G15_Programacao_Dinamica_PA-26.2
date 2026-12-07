@@ -1,4 +1,4 @@
-/** Small enough for a complete alignment matrix in a single 16 × 16 block. */
+/** Pequeno o suficiente para exibir a matriz completa em um único bloco de 16 × 16. */
 export const presentation = {
   id: 'presentation',
   label: 'Apresentação · revisão de estoque',

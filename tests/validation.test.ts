@@ -12,7 +12,7 @@ import {
 } from '../src/core/errors'
 import type { AlignmentCosts, AlignmentResult } from '../src/types'
 
-// Deterministic test-only generators and exhaustive references, independent of DP.
+// Geradores determinísticos e referências exaustivas exclusivos dos testes, independentes da programação dinâmica.
 function seeded(seed: number) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -270,7 +270,7 @@ describe('parser, report and resource integration', () => {
   it('preserves compound operators and literal values while ignoring trivia', () => {
     const a = 'function f(x){ x += 2; return x === 3 && x !== 4; }'
     const b =
-      '// header\nfunction f ( x ) { /* change layout */ x += 2 ; return x === 3 && x !== 4 ; }'
+      '// cabeçalho\nfunction f ( x ) { /* altera a formatação */ x += 2 ; return x === 3 && x !== 4 ; }'
     expect(analyzeCode(a, b).summary.modified).toBe(0)
     expect(tokenize(a).map((token) => token.value)).toEqual(
       expect.arrayContaining(['+=', '===', '&&', '!==']),

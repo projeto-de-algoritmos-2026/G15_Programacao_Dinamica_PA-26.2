@@ -100,7 +100,7 @@ describe('resource bounds before matrix allocation', () => {
 
 describe('JavaScript file import', () => {
   it('reads source without changing its content', async () => {
-    const content = '// test\nfunction f() { return 1; }'
+    const content = '// teste\nfunction f() { return 1; }'
     expect(await readJavaScriptFile(new File([content], 'original.js'))).toBe(
       content,
     )

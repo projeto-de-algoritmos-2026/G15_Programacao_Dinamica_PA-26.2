@@ -1,4 +1,4 @@
-# Logs
+# Registros de execução
 logs
 *.log
 npm-debug.log*
@@ -12,7 +12,7 @@ dist
 dist-ssr
 *.local
 
-# Editor directories and files
+# Diretórios e arquivos dos editores
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -23,7 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local credentials, tool caches and scratch outputs
+# Credenciais locais, caches das ferramentas e arquivos de trabalho
 .env
 .env.*
 !.env.example

@@ -15,9 +15,9 @@ import { tokensEqual } from './tokenComparison'
 import { AnalysisLimitError } from './errors'
 
 /**
- * Compares lexical content and computes one minimum reordering explanation.
- * Does not infer semantic equivalence or the developer's historical edits.
- * All analysis is synchronous and independent of React and presentation code.
+ * Compara o conteúdo lexical e calcula uma explicação mínima de reorganização.
+ * Não infere equivalência semântica nem o histórico de edições do desenvolvedor.
+ * A análise é síncrona e independente do React e do código de apresentação.
  */
 export function analyzeCode(
   beforeSource: string,
@@ -108,8 +108,8 @@ export function analyzeCode(
       costs,
       tokensEqual,
     ),
-    // Token equality is independent of the cost model. For example, a costly
-    // match could otherwise label identical inputs as modified via two gaps.
+    // A igualdade dos tokens independe do modelo de custos. Um match caro, por exemplo,
+    // poderia marcar entradas idênticas como modificadas ao preferir dois gaps.
     modified:
       match.before.tokens.length !== match.after.tokens.length ||
       match.before.tokens.some(

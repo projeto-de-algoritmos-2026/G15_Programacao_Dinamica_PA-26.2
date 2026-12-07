@@ -48,7 +48,7 @@ export function CodeEditor({
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
   const importRevision = useRef({ cancelled: false, request: 0 })
-  // An older file read must not overwrite newer edits, examples, swaps or clears.
+  // Uma leitura antiga de arquivo não deve sobrescrever edições, exemplos, inversões ou limpezas mais recentes.
   useLayoutEffect(() => {
     const generation = { cancelled: false, request: 0 }
     importRevision.current = generation

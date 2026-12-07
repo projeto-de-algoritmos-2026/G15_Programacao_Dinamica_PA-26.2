@@ -11,7 +11,7 @@ export interface AlignmentPoint {
   column: number
 }
 
-/** Indices refer to the original input sequences; null denotes a gap. */
+/** Os índices referem-se às sequências de entrada originais; null indica um gap. */
 export type AlignmentOperation<T> =
   | {
       type: 'match' | 'substitution'
@@ -42,7 +42,7 @@ export interface AlignmentResult<T> {
   totalCost: number
   costs: AlignmentCosts
   matrix: number[][]
-  /** Optimal path in forward order, including (0, 0) and (n, m). */
+  /** Caminho ótimo na ordem de avanço, incluindo (0, 0) e (n, m). */
   path: AlignmentPoint[]
   operations: AlignmentOperation<T>[]
   alignedBefore: (T | null)[]
@@ -54,19 +54,19 @@ export interface LISResult {
   elements: number[]
   indices: number[]
   dp: number[]
-  /** -1 denotes an element without a predecessor. */
+  /** -1 indica um elemento sem predecessor. */
   predecessors: number[]
 }
 
 export interface ParserOptions {
-  /** Script mode permits duplicate top-level declarations to be diagnosed by the matcher. */
+  /** O modo script permite que a correspondência de funções diagnostique declarações duplicadas no nível superior. */
   sourceType?: 'script' | 'module'
   version?: SourceVersion
 }
 
 export interface CodeToken {
   type: string
-  /** Exact lexeme: identifiers, operators and literal spellings are preserved. */
+  /** Lexema exato: preserva identificadores, operadores e a grafia dos literais. */
   value: string
   start: number
   end: number
@@ -79,16 +79,16 @@ export interface CodeToken {
 export interface ParsedFunction {
   name: string
   source: string
-  /** UTF-16 offsets in the complete file; end is exclusive. */
+  /** Deslocamentos UTF-16 no arquivo completo; o fim é exclusivo. */
   start: number
   end: number
-  /** Lines are 1-based; columns in tokens are 0-based. */
+  /** As linhas começam em 1; as colunas dos tokens começam em 0. */
   startLine: number
   endLine: number
   tokens: CodeToken[]
-  /** Zero-based ordinal among supported top-level function declarations. */
+  /** Índice a partir de zero entre as declarações de função suportadas no nível superior. */
   position: number
-  /** Start offset divided by file length. */
+  /** Deslocamento inicial dividido pelo comprimento do arquivo. */
   relativePosition: number
 }
 
@@ -101,7 +101,7 @@ export interface FunctionMatch {
 export interface FunctionMatchingResult {
   added: ParsedFunction[]
   removed: ParsedFunction[]
-  /** Ordered by appearance in the before version. */
+  /** Ordenadas pela posição em que aparecem na versão original. */
   matched: FunctionMatch[]
 }
 
@@ -122,11 +122,11 @@ export interface FunctionMovement {
 export interface FunctionOrderAnalysis {
   beforeOrder: string[]
   afterOrder: string[]
-  /** For each name in beforeOrder, its rank in afterOrder. */
+  /** Para cada nome em beforeOrder, sua posição em afterOrder. */
   positions: number[]
   lis: LISResult
   stationary: string[]
-  /** One minimum set to move; entries are not a chronological edit script. */
+  /** Um conjunto mínimo de funções a mover; os registros não descrevem uma sequência cronológica de edições. */
   movements: FunctionMovement[]
   minimumMovements: number
 }
@@ -134,7 +134,7 @@ export interface FunctionOrderAnalysis {
 export interface FunctionComparison extends FunctionMatch {
   alignment: AlignmentResult<CodeToken>
   modified: boolean
-  /** Membership in the chosen minimum set of movements. */
+  /** Indica se a função pertence ao conjunto mínimo de movimentos escolhido. */
   reordered: boolean
 }
 
@@ -145,7 +145,7 @@ export interface AnalysisLimits {
 }
 
 export interface AnalysisOptions {
-  /** Optional resource limits checked before allocating DP matrices. */
+  /** Limites opcionais de recursos, verificados antes de alocar as matrizes de programação dinâmica. */
   limits?: AnalysisLimits
   costs?: Partial<AlignmentCosts>
   sourceType?: 'script' | 'module'

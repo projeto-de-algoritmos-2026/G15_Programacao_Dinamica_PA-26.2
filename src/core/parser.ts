@@ -4,7 +4,7 @@ import type { CodeToken, ParsedFunction, ParserOptions } from '../types'
 import { rethrowSyntaxError } from './errors'
 import { toCodeToken } from './tokenizer'
 
-/** Validates the whole file; extracts only named top-level declarations. */
+/** Valida o arquivo inteiro e extrai somente declarações nomeadas no nível superior. */
 export function parseFunctions(source: string, options: ParserOptions = {}): ParsedFunction[] {
   const tokens: Token[] = []
   let program: Program
@@ -27,8 +27,8 @@ export function parseFunctions(source: string, options: ParserOptions = {}): Par
     if (declaration?.type === 'FunctionDeclaration' && declaration.id) declarations.push(declaration)
   }
 
-  // The declarations and tokens are ordered and non-overlapping. Advance once
-  // through all tokens instead of rescanning the entire file per function.
+  // As declarações e os tokens estão ordenados e não se sobrepõem. Percorre os
+  // tokens uma única vez, sem examinar o arquivo inteiro novamente para cada função.
   let cursor = 0
   return declarations.map((declaration, position) => {
     if (!declaration.loc) throw new Error('Function locations must be enabled in Acorn.')

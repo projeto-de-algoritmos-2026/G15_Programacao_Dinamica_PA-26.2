@@ -19,9 +19,9 @@ c(i,j) = match,    se A[i-1] e B[j-1] forem iguais
          mismatch, caso contrário
 
 D[i][j] = min(
-  D[i-1][j-1] + c(i,j),  // match ou substitution
-  D[i-1][j]   + gap,     // deletion na versão anterior
-  D[i][j-1]   + gap      // insertion na versão posterior
+  D[i-1][j-1] + c(i,j),  // correspondência ou substituição
+  D[i-1][j]   + gap,     // remoção na versão original
+  D[i][j-1]   + gap      // inserção na versão modificada
 )
 ```
 

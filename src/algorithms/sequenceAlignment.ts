@@ -13,13 +13,13 @@ export const DEFAULT_ALIGNMENT_COSTS: Readonly<AlignmentCosts> = Object.freeze({
 })
 
 /**
- * Bottom-up global alignment of before[0..i) and after[0..j).
+ * Alinhamento global dos prefixos before[0..i) e after[0..j), preenchido de baixo para cima.
  * D[i][0] = i * gap; D[0][j] = j * gap.
  * D[i][j] = min(D[i-1][j-1] + (equal ? match : mismatch),
  *               D[i-1][j] + gap, D[i][j-1] + gap).
- * Time and space: O((n + 1)(m + 1)), conventionally O(nm).
- * Ties prefer diagonal, then deletion, then insertion.
- * The equality predicate must be deterministic and O(1).
+ * Tempo e espaço: O((n + 1)(m + 1)), convencionalmente O(nm).
+ * Em empates, a preferência é diagonal, remoção e inserção, nessa ordem.
+ * O predicado de igualdade deve ser determinístico e ter custo O(1).
  */
 export function sequenceAlignment<T>(
   before: readonly T[],
@@ -36,8 +36,8 @@ export function sequenceAlignment<T>(
     Array<number>(m + 1).fill(0),
   )
   onStep?.({ kind: 'origin', i: 0, j: 0, value: 0 })
-  // Accumulate borders with the same arithmetic as recurrence/backtracking.
-  // Multiplication can round differently for fractional gaps (e.g. 0.1).
+  // Acumula as bordas com a mesma aritmética da recorrência e da reconstrução.
+  // A multiplicação pode arredondar de forma diferente para custos de gap fracionários, como 0.1.
   for (let i = 1; i <= n; i++) {
     matrix[i][0] = matrix[i - 1][0] + costs.gap
     onStep?.({ kind: 'deletion-base', i, j: 0, value: matrix[i][0] })
@@ -125,7 +125,7 @@ export function sequenceAlignment<T>(
   }
 }
 
-/** Inspect an already-computed state. Does not fill a matrix or choose a new path. */
+/** Inspeciona um estado já calculado, sem preencher a matriz ou escolher outro caminho. */
 export function describeAlignmentCell(
   i: number,
   j: number,
@@ -172,7 +172,7 @@ export function describeAlignmentCell(
   }
 }
 
-/** Validate costs even when an analysis has no corresponding functions. */
+/** Valida os custos mesmo quando a análise não tem funções correspondentes. */
 export function resolveAlignmentCosts(
   customCosts: Partial<AlignmentCosts> = {},
 ): AlignmentCosts {

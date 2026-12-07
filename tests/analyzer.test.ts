@@ -9,7 +9,7 @@ function permutations(names: string[]): string[][] {
   return names.flatMap((name, index) => permutations(names.filter((_, current) => current !== index)).map(rest => [name, ...rest]))
 }
 
-// Independent lower bound: enumerate every subset that could remain stationary.
+// Limite inferior independente: enumera todos os subconjuntos que poderiam permanecer na mesma ordem relativa.
 function maximumStationary(before: string[], after: string[]): number {
   let maximum = 0
   for (let mask = 0; mask < 2 ** before.length; mask++) {
@@ -37,7 +37,7 @@ describe('analyzeCode', () => {
   })
 
   it('ignores differences exclusively in formatting and comments', () => {
-    const result = analyzeCode('function f(x){return x+1;}', '// header\nfunction /* comment */ f (x) {\n  return x + 1; // comment\n}\n')
+    const result = analyzeCode('function f(x){return x+1;}', '// cabeçalho\nfunction /* comentário */ f (x) {\n  return x + 1; // comentário\n}\n')
     expect(result.matched[0]).toMatchObject({ modified: false, reordered: false, alignment: { totalCost: 0 } })
     expect(result.matched[0].before.source).not.toBe(result.matched[0].after.source)
   })

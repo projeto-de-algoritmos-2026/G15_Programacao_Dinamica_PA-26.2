@@ -14,7 +14,7 @@ function indexFunctions(functions: readonly ParsedFunction[], version: SourceVer
   return groups
 }
 
-/** Exact, case-sensitive, unique-name matching. Rejects ambiguity in either file. */
+/** Relaciona nomes exatos e únicos, distinguindo maiúsculas e minúsculas. Rejeita ambiguidades em qualquer arquivo. */
 export function matchFunctions(before: readonly ParsedFunction[], after: readonly ParsedFunction[]): FunctionMatchingResult {
   const duplicates: DuplicateFunctionName[] = []
   const beforeByName = indexFunctions(before, 'before', duplicates)

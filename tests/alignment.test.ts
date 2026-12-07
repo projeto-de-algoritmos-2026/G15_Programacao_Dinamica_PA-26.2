@@ -24,7 +24,7 @@ function verifyAlignment(before: readonly string[], after: readonly string[], re
   })
 }
 
-// Independent enumeration of all edit paths, deliberately restricted to small inputs.
+// Enumeração independente de todos os caminhos de edição, limitada intencionalmente a entradas pequenas.
 function minimumCost(before: readonly string[], after: readonly string[], costs: AlignmentCosts): number {
   if (before.length === 0) return after.length * costs.gap
   if (after.length === 0) return before.length * costs.gap

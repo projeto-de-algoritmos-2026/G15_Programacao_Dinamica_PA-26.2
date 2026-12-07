@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { playbackPosition } from '../utils/visualization'
-/** Callers remount per dataset/parameter revision; unmount cancels timers. */
+/** Os componentes são remontados a cada revisão dos dados ou parâmetros; a desmontagem cancela os temporizadores. */
 export function useAlgorithmPlayback(total: number, enabled = true) {
   const [position, setPosition] = useState(enabled ? 0 : total)
   const [playing, setPlaying] = useState(false)
