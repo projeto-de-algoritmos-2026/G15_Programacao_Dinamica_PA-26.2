@@ -19,11 +19,22 @@ export function toCodeToken(token: Token, source: string): CodeToken {
 }
 
 /** Ignores whitespace and comments outside literals. Does not validate grammar. */
-export function tokenize(source: string, options: ParserOptions = {}): CodeToken[] {
+export function tokenize(
+  source: string,
+  options: ParserOptions = {},
+): CodeToken[] {
   try {
-    const lexer = tokenizer(source, { ecmaVersion: 'latest', sourceType: options.sourceType ?? 'script', locations: true })
+    const lexer = tokenizer(source, {
+      ecmaVersion: 'latest',
+      sourceType: options.sourceType ?? 'script',
+      locations: true,
+    })
     const tokens: CodeToken[] = []
-    for (let token = lexer.getToken(); token.type.label !== 'eof'; token = lexer.getToken()) {
+    for (
+      let token = lexer.getToken();
+      token.type.label !== 'eof';
+      token = lexer.getToken()
+    ) {
       tokens.push(toCodeToken(token, source))
     }
     return tokens
@@ -32,6 +43,4 @@ export function tokenize(source: string, options: ParserOptions = {}): CodeToken
   }
 }
 
-export function tokensEqual(left: CodeToken, right: CodeToken): boolean {
-  return left.type === right.type && left.value === right.value
-}
+export { tokensEqual } from './tokenComparison'

@@ -28,14 +28,7 @@ export function sequenceAlignment<T>(
   equals: (left: T, right: T) => boolean = Object.is,
   onStep?: (step: AlignmentStep) => void,
 ): AlignmentResult<T> {
-  const costs = { ...DEFAULT_ALIGNMENT_COSTS, ...customCosts }
-  for (const value of [costs.match, costs.mismatch, costs.gap]) {
-    if (!Number.isFinite(value) || value < 0) {
-      throw new RangeError(
-        'Alignment costs must be finite, non-negative numbers.',
-      )
-    }
-  }
+  const costs = resolveAlignmentCosts(customCosts)
 
   const n = before.length
   const m = after.length
@@ -43,12 +36,14 @@ export function sequenceAlignment<T>(
     Array<number>(m + 1).fill(0),
   )
   onStep?.({ kind: 'origin', i: 0, j: 0, value: 0 })
+  // Accumulate borders with the same arithmetic as recurrence/backtracking.
+  // Multiplication can round differently for fractional gaps (e.g. 0.1).
   for (let i = 1; i <= n; i++) {
-    matrix[i][0] = i * costs.gap
+    matrix[i][0] = matrix[i - 1][0] + costs.gap
     onStep?.({ kind: 'deletion-base', i, j: 0, value: matrix[i][0] })
   }
   for (let j = 1; j <= m; j++) {
-    matrix[0][j] = j * costs.gap
+    matrix[0][j] = matrix[0][j - 1] + costs.gap
     onStep?.({ kind: 'insertion-base', i: 0, j, value: matrix[0][j] })
   }
 
@@ -91,7 +86,10 @@ export function sequenceAlignment<T>(
       })
       i--
       j--
-    } else if (i > 0 && matrix[i][j] === matrix[i - 1][j] + costs.gap) {
+    } else if (
+      i > 0 &&
+      (j === 0 || matrix[i][j] === matrix[i - 1][j] + costs.gap)
+    ) {
       operations.push({
         type: 'deletion',
         beforeIndex: i - 1,
@@ -172,4 +170,19 @@ export function describeAlignmentCell(
     ties: [diagonal, deletion, insertion].filter((cost) => cost === value)
       .length,
   }
+}
+
+/** Validate costs even when an analysis has no corresponding functions. */
+export function resolveAlignmentCosts(
+  customCosts: Partial<AlignmentCosts> = {},
+): AlignmentCosts {
+  const costs = { ...DEFAULT_ALIGNMENT_COSTS, ...customCosts }
+  for (const value of [costs.match, costs.mismatch, costs.gap]) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new RangeError(
+        'Alignment costs must be finite, non-negative numbers.',
+      )
+    }
+  }
+  return costs
 }
