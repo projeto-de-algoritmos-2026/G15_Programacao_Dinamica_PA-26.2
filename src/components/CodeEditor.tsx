@@ -1,5 +1,5 @@
 import { readJavaScriptFile } from '../utils/files'
-import { useId, useRef } from 'react'
+import { useId, useRef, useLayoutEffect } from 'react'
 import Editor, { loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor/editor/editor.api.js'
 import 'monaco-editor/languages/definitions/javascript/register.js'
@@ -30,6 +30,7 @@ interface Props {
   value: string
   filename: string
   busy: boolean
+  revision: number
   onError: (message: string) => void
   onChange: (value: string) => void
   onImport: (value: string, filename: string) => void
@@ -39,12 +40,22 @@ export function CodeEditor({
   value,
   filename,
   busy,
+  revision,
   onError,
   onChange,
   onImport,
 }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
+  const importRevision = useRef({ cancelled: false, request: 0 })
+  // An older file read must not overwrite newer edits, examples, swaps or clears.
+  useLayoutEffect(() => {
+    const generation = { cancelled: false, request: 0 }
+    importRevision.current = generation
+    return () => {
+      generation.cancelled = true
+    }
+  }, [value, filename, busy, revision])
   return (
     <section
       className="editor-panel"
@@ -54,7 +65,7 @@ export function CodeEditor({
         <div>
           <span className={`version-mark ${version}`} />{' '}
           <strong>Versão {version}</strong>
-          <span className="file-label">
+          <span className="file-label" title={filename || 'sem título.js'}>
             <FileCode2 size={14} /> {filename || 'sem título.js'}
           </span>
         </div>
@@ -76,12 +87,16 @@ export function CodeEditor({
           onChange={async (event) => {
             const file = event.target.files?.[0]
             event.target.value = ''
-            if (!file) return
+            if (!file || busy) return
+            const generation = importRevision.current
+            const request = ++generation.request
             try {
               const text = await readJavaScriptFile(file)
+              if (generation.cancelled || request !== generation.request) return
               onImport(text, file.name)
               onError('')
             } catch (cause) {
+              if (generation.cancelled || request !== generation.request) return
               onError(
                 cause instanceof Error
                   ? cause.message
@@ -96,7 +111,10 @@ export function CodeEditor({
         language="javascript"
         theme="codetrace"
         value={value}
-        onChange={(next) => onChange(next ?? '')}
+        onChange={(next) => {
+          importRevision.current.request++
+          onChange(next ?? '')
+        }}
         loading={<div className="editor-loading">Carregando editor local…</div>}
         options={{
           ariaLabel: `Código da versão ${version}`,

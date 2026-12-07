@@ -105,6 +105,8 @@ export function DPMatrix({
       </p>
       <div
         className="matrix-scroll"
+        role="region"
+        style={{ maxHeight: rows <= MATRIX_PAGE_SIZE ? 'none' : undefined }}
         tabIndex={0}
         aria-label="Matriz de programação dinâmica"
       >

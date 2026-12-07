@@ -55,6 +55,7 @@ export function AlignedDiff({
             <h4>{side === 'before' ? 'Original' : 'Modificada'}</h4>
             <div
               className="token-flow"
+              role="group"
               aria-label={`Tokens ${side === 'before' ? 'originais' : 'modificados'}`}
             >
               {visibleOperations.map((operation, index) => (

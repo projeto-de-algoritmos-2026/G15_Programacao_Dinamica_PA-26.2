@@ -80,6 +80,7 @@ export function MovementGraph({
       </div>
       <div
         className="graph-scroll"
+        role="region"
         tabIndex={0}
         aria-label="Conexões de funções"
       >

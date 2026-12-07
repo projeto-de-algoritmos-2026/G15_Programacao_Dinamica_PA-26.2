@@ -20,8 +20,9 @@ import type { AnalysisTab } from './components/AnalysisPanel'
 import { refactoring } from './examples/refactoring'
 import { reordering } from './examples/reordering'
 import { mixedChanges } from './examples/mixedChanges'
+import { presentation } from './examples/presentation'
 import './App.css'
-const examples = [mixedChanges, refactoring, reordering]
+const examples = [presentation, mixedChanges, refactoring, reordering]
 interface Run {
   result: AnalysisResult
   duration: number
@@ -34,11 +35,12 @@ export default function App() {
   const [after, setAfter] = useState('')
   const [beforeName, setBeforeName] = useState('')
   const [afterName, setAfterName] = useState('')
-  const [example, setExample] = useState('mixed')
+  const [example, setExample] = useState('presentation')
   const [sourceType, setSourceType] = useState<'script' | 'module'>('script')
   const [run, setRun] = useState<Run | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editorRevision, setEditorRevision] = useState(0)
   const [tab, setTab] = useState<AnalysisTab>('overview')
   const worker = useRef<Worker | null>(null)
   useEffect(() => () => worker.current?.terminate(), [])
@@ -102,6 +104,7 @@ export default function App() {
     }
   }
   function loadExample() {
+    setEditorRevision((current) => current + 1)
     const selected =
       examples.find((item) => item.id === example) ?? mixedChanges
     setBefore(selected.before)
@@ -140,7 +143,11 @@ export default function App() {
             Processamento 100% local
           </div>
         </section>
-        <div className="toolbar" aria-label="Ferramentas de comparação">
+        <div
+          className="toolbar"
+          role="group"
+          aria-label="Ferramentas de comparação"
+        >
           <button className="primary" disabled={busy} onClick={analyze}>
             {busy ? (
               <LoaderCircle className="spin" size={16} />
@@ -188,6 +195,7 @@ export default function App() {
             <button
               disabled={busy}
               onClick={() => {
+                setEditorRevision((current) => current + 1)
                 setBefore(after)
                 setAfter(before)
                 setBeforeName(afterName)
@@ -201,6 +209,7 @@ export default function App() {
             <button
               disabled={busy}
               onClick={() => {
+                setEditorRevision((current) => current + 1)
                 setBefore('')
                 setAfter('')
                 setBeforeName('')
@@ -225,6 +234,7 @@ export default function App() {
               value={before}
               filename={beforeName}
               busy={busy}
+              revision={editorRevision}
               onError={setError}
               onChange={setBefore}
               onImport={(value, name) => {
@@ -237,6 +247,7 @@ export default function App() {
               value={after}
               filename={afterName}
               busy={busy}
+              revision={editorRevision}
               onError={setError}
               onChange={setAfter}
               onImport={(value, name) => {

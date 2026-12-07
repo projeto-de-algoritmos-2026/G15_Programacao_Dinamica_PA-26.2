@@ -331,7 +331,9 @@ export function AnalysisPanel({
       </div>
       <footer className="analysis-footer">
         Similaridade textual não representa equivalência semântica. A análise
-        considera apenas declarações nomeadas no nível superior.
+        considera apenas declarações nomeadas no nível superior. Código fora
+        dessas funções e prefixos de exportação não são comparados. “Preservada”
+        refere-se aos tokens da função, nunca ao arquivo inteiro.
       </footer>
     </section>
   )

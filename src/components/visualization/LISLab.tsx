@@ -20,11 +20,21 @@ export function LISLab({ result }: { result: AnalysisResult }) {
   const experimental = after.some(
     (name, index) => name !== result.order.afterOrder[index],
   )
-  const sequence = sequenceForOrder(
-    result.order.beforeOrder,
-    after,
-    orientation,
+  const sequence = useMemo(
+    () => sequenceForOrder(result.order.beforeOrder, after, orientation),
+    [result.order.beforeOrder, after, orientation],
   )
+  if (result.matched.length === 0)
+    return (
+      <div className="empty-state">
+        <h3>Não há funções correspondentes para a LIS</h3>
+        <p>
+          São necessários nomes únicos presentes nas duas versões. Adicionadas:{' '}
+          {result.added.length}; removidas: {result.removed.length}.
+        </p>
+        <RecurrencePanel algorithm="lis" />
+      </div>
+    )
   function shuffle() {
     const names = [...after]
     for (let index = names.length - 1; index > 0; index--) {
@@ -190,8 +200,10 @@ function LISPlayback({
       ? current.i
       : current?.type === 'reconstruct'
         ? current.index
-        : 0
-  const activePage = follow ? Math.floor(activeIndex / LIST_PAGE_SIZE) : page
+        : -1
+  const activePage = follow
+    ? Math.max(0, Math.floor(activeIndex / LIST_PAGE_SIZE))
+    : page
   const start = activePage * LIST_PAGE_SIZE
   const indices = Array.from(
     { length: Math.min(LIST_PAGE_SIZE, values.length - start) },
@@ -352,6 +364,7 @@ function LISPlayback({
       </div>
       <div
         className="lis-table-scroll"
+        role="region"
         tabIndex={0}
         aria-label="Tabela e predecessores LIS"
       >
@@ -399,6 +412,7 @@ function LISPlayback({
                     <td
                       key={index}
                       className={`${reconstructed.has(index) ? 'cell-path' : ''} ${index === activeIndex ? 'cell-current' : ''} ${current?.type === 'compare' && index === current.j ? 'cell-dependency' : ''}`}
+                      aria-label={`Índice ${index}, ${String(label)}: ${value}${index === activeIndex ? ', atual' : ''}${current?.type === 'compare' && index === current.j ? ', comparado' : ''}${reconstructed.has(index) ? ', reconstruído na LIS' : ''}`}
                       title={names[index]}
                     >
                       {value}
@@ -460,6 +474,11 @@ function LISPlayback({
             )
           })}
         </svg>
+      </div>
+      <div className="legend">
+        <span className="badge lab-current">Atual (i)</span>
+        <span className="badge lab-dependency">Comparado (j)</span>
+        <span className="badge preserved">Reconstruído na LIS</span>
       </div>
       <p className="caption">
         Final escolhido:{' '}
