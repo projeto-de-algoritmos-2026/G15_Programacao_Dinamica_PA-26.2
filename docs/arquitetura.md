@@ -1,0 +1,89 @@
+# Arquitetura do núcleo
+
+## Separação de responsabilidades
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `src/types/index.ts` | Contratos de algoritmos, funções, tokens e análise |
+| `src/algorithms/sequenceAlignment.ts` | Alinhamento genérico por programação dinâmica |
+| `src/algorithms/lis.ts` | LIS numérica com DP quadrática e predecessores |
+| `src/core/tokenizer.ts` | Tokenização Acorn e igualdade lexical |
+| `src/core/parser.ts` | Validação sintática e extração de declarações suportadas |
+| `src/core/functionMatcher.ts` | Correspondência por nomes únicos |
+| `src/core/errors.ts` | Erros estruturados de sintaxe e ambiguidade |
+| `src/core/analyzer.ts` | Coordenação e consolidação dos resultados |
+
+Os algoritmos importam somente tipos de domínio, sem dependência de Acorn ou
+React. O núcleo utiliza Acorn para parsing/tokenização, sem executar o código.
+Os componentes de apresentação existentes não são alterados nesta etapa.
+
+## Fluxo
+
+1. `analyzeCode(before, after, options?)` chama `parseFunctions` em cada versão.
+2. O Acorn valida o arquivo inteiro e emite tokens com localização na mesma
+   passagem. O parser seleciona declarações nomeadas no nível superior e percorre
+   os tokens uma vez para atribuí-los às funções.
+3. `matchFunctions` agrupa nomes em mapas, rejeita duplicatas e classifica
+   funções adicionadas, removidas e correspondentes.
+4. O motor calcula as posições relativas apenas entre correspondentes, aplica
+   LIS e seleciona o complemento como um conjunto mínimo de movimentos.
+5. Cada par correspondente é alinhado por tokens. `modified` e `reordered` são
+   indicadores independentes e podem ser verdadeiros simultaneamente.
+6. O resultado retorna os dados completos e um resumo numérico.
+
+Os resultados não dependem de estado global, rede, banco ou componentes. As
+entradas não são modificadas. As funções e operações conservam referências aos
+tokens extraídos para permitir a associação entre matriz, diff e código-fonte.
+
+## Coordenadas e conteúdo
+
+- `start` e `end`: offsets UTF-16 no arquivo completo, com fim exclusivo, conforme
+  `String.prototype.slice` e Acorn.
+- `startLine` e `endLine`: linhas a partir de 1; colunas de tokens a partir de 0.
+- `position`: índice a partir de 0 entre declarações de função suportadas no arquivo.
+- `relativePosition`: `start / source.length`, útil para posicionamento visual.
+- `source`: trecho exato da declaração, preservando formatação e comentários
+  internos. O prefixo de exportação e comentários anteriores não fazem parte dele.
+- `tokens`: tipo, lexema original e coordenadas absolutas; sem comentários ou EOF.
+
+A tokenização preserva espaços e texto semelhante a comentários dentro de
+strings, expressões regulares e partes textuais de templates. Comentários,
+indentação e espaços entre tokens não participam da comparação. Cabeçalho,
+parâmetros e funções aninhadas pertencem ao conteúdo da declaração extraída.
+
+## Contrato do resultado
+
+| Campo | Conteúdo |
+| --- | --- |
+| `beforeFunctions`, `afterFunctions` | Funções extraídas em ordem de arquivo |
+| `added`, `removed` | Funções sem nome correspondente na outra versão |
+| `matched` | Pares na ordem anterior, alinhamento e indicadores independentes |
+| `order.beforeOrder`, `order.afterOrder` | Ordens filtradas para correspondentes |
+| `order.positions` | Ranks posteriores na ordem anterior |
+| `order.lis` | Comprimento, elementos, índices, DP e predecessores |
+| `order.stationary` | Nomes mantidos na explicação selecionada |
+| `order.movements` | Complemento da LIS e coordenadas de origem/destino |
+| `order.minimumMovements` | Quantidade mínima para essa ordem de correspondentes |
+| `summary` | Contagens de funções e indicadores |
+
+`summary.modified` e `summary.reordered` podem se sobrepor. `unchanged` conta
+somente pares sem nenhum desses indicadores. Uma função mantida na LIS pode
+aparecer em outro índice absoluto devido a adições, remoções ou movimentos de
+outras funções.
+
+## Erros públicos
+
+`JavaScriptSyntaxError` estende `SyntaxError` e disponibiliza `position`, `line`,
+`column`, `version` (`before`/`after` no motor) e `cause`. Um erro em qualquer
+trecho impede a análise; não se devolve extração parcial de um arquivo inválido.
+`tokenize` valida apenas léxico, enquanto `parseFunctions` valida toda a gramática.
+
+`DuplicateFunctionNamesError` estende `Error` e disponibiliza `duplicates`: lista
+de nomes, versão e todas as declarações envolvidas, inclusive nomes duplicados
+sem correspondente. Nomes são comparados exatamente e com distinção de caixa.
+O padrão `script` permite diagnosticar declarações duplicadas aceitas nessa
+gramática; em código estrito ou módulo, o Acorn também pode rejeitá-las como erro
+sintático antes da correspondência.
+
+Não há inferência de renomeação, equivalência semântica ou autoria de alterações.
+Todos os resultados são comparações lexicais e uma explicação de ordem relativa.
