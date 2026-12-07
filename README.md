@@ -1,14 +1,15 @@
 # CodeTrace
 
-Projeto de Algoritmos - Universidade de Brasília (UnB).
-
-Grupo 15 - Programação Dinâmica - 2026.2.
-
 ## Integrantes
 
 | Matrícula | Aluno |
 | --- | --- |
-| TODO | Informar os nomes completos e as matrículas dos integrantes |
+| 241025891 | Ana Beatriz Souza Araujo |
+| 241032519 | Gustavo Gomes Fornaciari |
+
+## Vídeo
+
+[Video do Jogo](https://youtu.be/vTRbAEo-C_w)
 
 ## O que faz
 
@@ -52,34 +53,3 @@ e da LIS. **Mais opções** contém outros exemplos, o modo módulo ES, inversã
 - **Integração**, em `src/core/analyzer.ts`: usa Acorn para extrair funções, relaciona
   nomes únicos e executa os dois algoritmos. Acorn faz parsing; ele não implementa os
   algoritmos de programação dinâmica do projeto.
-
-No exemplo pronto, `subtotal` muda de `qty * 10` para `qty * 12` e muda de posição.
-Entre as correspondentes, a sequência `[2, 0, 1]` tem LIS `[0, 1]`: duas funções
-mantêm a ordem relativa, e o mínimo é `3 - 2 = 1` movimento.
-
-## Verificações
-
-```sh
-npm test
-npm run build
-npm run lint
-```
-
-Para testar o build localmente: `npm run preview`. A configuração de integração
-contínua executa testes, lint e build, sem publicar o site.
-
-## Limites
-
-Suporta declarações nomeadas no nível principal, como `function calcular() {}`.
-Métodos e funções de seta não são comparados como unidades independentes. Espaços e
-comentários são ignorados na comparação de tokens; identificadores, operadores e
-literais são preservados. Nomes duplicados e erros sintáticos são informados.
-
-A análise não garante equivalência de comportamento nem reconstrói o histórico real
-de edição. Podem existir vários alinhamentos ou conjuntos mínimos de movimentos.
-O processamento aceita até 100 mil caracteres por versão, 500 funções no total e
-2 milhões de células de alinhamento; arquivos importados têm limite de 100 mil bytes.
-
-## Vídeo
-
-TODO: inserir o link da apresentação gravada.
