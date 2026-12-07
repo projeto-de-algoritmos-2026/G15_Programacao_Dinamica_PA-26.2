@@ -108,3 +108,20 @@ Limites opcionais do motor são validados antes do parsing (caracteres), antes d
 LIS (quantidade de funções) e antes dos alinhamentos (soma das células). Entradas
 acima dos limites causam `AnalysisLimitError`. O limite de funções inclui as duas
 versões. Custos e limites não mudam as recorrências nem os desempates.
+
+## Refinamentos da etapa 5
+
+`core/tokenComparison.ts` contém apenas a igualdade de tipo e lexema, sem importar
+Acorn em tempo de execução. `tokenizer.ts` mantém sua reexportação pública para
+compatibilidade. Os laboratórios importam a comparação leve; o parser permanece
+no worker de análise. Não houve alteração nos formatos dos resultados públicos.
+
+Cada editor invalida leituras de arquivo pendentes por geração quando mudam
+código, nome, processamento ou revisão da área de trabalho. Leituras mais antigas,
+erros antigos e componentes desmontados não podem sobrescrever a entrada atual.
+A revisão também muda em Limpar, Inverter e Carregar exemplo, mesmo quando as
+strings anteriores já estavam vazias.
+
+Os benchmarks têm configuração TypeScript de ambiente Node separada da aplicação,
+mas participam da verificação estrita do build. As ferramentas temporárias de QA
+do navegador não foram adicionadas às dependências do projeto.

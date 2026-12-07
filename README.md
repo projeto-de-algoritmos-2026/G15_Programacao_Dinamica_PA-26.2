@@ -20,7 +20,7 @@ tipos de `src/` e `tests/` com TypeScript estrito.
 ## Interface gráfica
 
 Execute `npm run dev` e abra a URL local exibida no terminal. Os editores Monaco
-permitem edição manual, colagem e importação `.js`. Selecione um dos três exemplos
+permitem edição manual, colagem e importação `.js`. Selecione o cenário curto de apresentação ou um dos três exemplos anteriores
 (refatoração, reordenação ou alterações combinadas), carregue e clique em
 **Analisar código**. As abas permitem explorar funções, tokens, movimentos e
 algoritmos. O seletor **Módulo ES** habilita parsing de `import`/`export`.
@@ -137,3 +137,18 @@ com instrumentação, sem tempo de animação; execuções abaixo da resolução
 podem registrar 0 ms.
 
 Detalhes de contratos, eventos e custos de memória: [Visualização](docs/visualizacao.md).
+
+## Revisão e validação — etapa 5
+
+`npm test` executa 140 testes, incluindo referências independentes por força bruta,
+casos com seed fixa e regressões de custos fracionários. O cenário inicial
+**Apresentação · revisão de estoque** combina todas as classificações, uma matriz
+13 × 13 e uma LIS única: `hasStock, label`. Carregue e analise sem editar o código.
+
+`npm run benchmark` mede os algoritmos puros, com seed fixa, cinco aquecimentos e
+21 repetições por tamanho. Os resultados, ambiente e todas as amostras ficam em
+`benchmarks/results/algorithms.json` e `algorithms.csv`. O benchmark roda separado
+da suíte normal e não estabelece um limite de tempo para aprovação. Ele não mede
+renderização nem instrumentação e não substitui a análise assintótica.
+
+[Diagnóstico, correções, validação e limitações](docs/validacao.md).

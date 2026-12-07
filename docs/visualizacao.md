@@ -75,6 +75,8 @@ por quadro, com limite explícito. Não se armazena uma matriz por etapa.
 Não há aplicação dos custos experimentais à análise geral, drag and drop ou
 animação contínua das curvas SVG; os botões e o destaque das conexões atendem à
 exploração. A matriz e o grafo são paginados. O projeto ainda emite o aviso de
-chunk volumoso do Monaco. A etapa 5 não teve escopo definido; otimização adicional
-de carga e testes em outros navegadores podem ser avaliados quando esse escopo
-for estabelecido. Não há inferência semântica ou de operações históricas.
+chunk volumoso do Monaco. A etapa 5 validou os laboratórios, acrescentou o cenário compacto de apresentação
+e reduziu o pacote do laboratório ao retirar a importação desnecessária do Acorn.
+A matriz com até 16 linhas pode ser vista inteira, sem rolagem vertical interna.
+O escopo da etapa 6 ainda não foi definido; testes em outros navegadores e leitores
+de tela permanecem candidatos à validação futura. Não há inferência semântica ou de operações históricas.

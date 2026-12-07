@@ -112,3 +112,19 @@ do melhor final por índice e cada índice visitado durante a reconstrução. O
 vetor L e os predecessores podem ser recompostos aplicando as mudanças escalares.
 A memória O(n) da LIS continua válida quando não se armazenam os eventos; a
 visualização detalhada acrescenta O(n²) de memória para seu registro.
+
+## Precisão numérica e revisão da etapa 5
+
+As condições de contorno são acumuladas a partir da célula anterior, com a mesma
+adição usada na recorrência e no backtracking. Matematicamente continuam sendo
+`i × gap` e `j × gap`. Em IEEE 754, multiplicar `6 × 0.1` pode produzir valor
+diferente de `5 × 0.1 + 0.1`; comparar essas duas formas no backtracking podia
+impedir seu avanço. O uso consistente da adição corrige o caso sem tolerâncias
+arbitrárias que mudariam a política de desempate. Valores fracionários continuam
+sujeitos à representação numérica de JavaScript. Testes independentes usam uma
+tolerância apenas para comparar somas calculadas em ordens distintas.
+
+`resolveAlignmentCosts` compartilha a validação entre o algoritmo e o motor,
+inclusive quando não há funções correspondentes. A LIS rejeita sequências com
+posições ausentes em arrays esparsos, evitando elementos `undefined` na saída.
+As recorrências, complexidades e desempates continuam os mesmos.
