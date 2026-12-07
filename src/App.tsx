@@ -1,122 +1,321 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  CircleCheck,
+  Code2,
+  LoaderCircle,
+  Play,
+  Trash2,
+} from 'lucide-react'
+import type { AnalysisResult } from './types'
+import { Header } from './components/Header'
+const CodeEditor = lazy(() =>
+  import('./components/CodeEditor').then((module) => ({
+    default: module.CodeEditor,
+  })),
+)
+import { AnalysisPanel } from './components/AnalysisPanel'
+import type { AnalysisTab } from './components/AnalysisPanel'
+import { refactoring } from './examples/refactoring'
+import { reordering } from './examples/reordering'
+import { mixedChanges } from './examples/mixedChanges'
 import './App.css'
-
-function App() {
-  const [count, setCount] = useState(0)
-
+const examples = [mixedChanges, refactoring, reordering]
+interface Run {
+  result: AnalysisResult
+  duration: number
+  before: string
+  after: string
+  sourceType: 'script' | 'module'
+}
+export default function App() {
+  const [before, setBefore] = useState('')
+  const [after, setAfter] = useState('')
+  const [beforeName, setBeforeName] = useState('')
+  const [afterName, setAfterName] = useState('')
+  const [example, setExample] = useState('mixed')
+  const [sourceType, setSourceType] = useState<'script' | 'module'>('script')
+  const [run, setRun] = useState<Run | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<AnalysisTab>('overview')
+  const worker = useRef<Worker | null>(null)
+  useEffect(() => () => worker.current?.terminate(), [])
+  const stale =
+    !!run &&
+    (run.before !== before ||
+      run.after !== after ||
+      run.sourceType !== sourceType)
+  function analyze() {
+    if (!before.trim() && !after.trim()) {
+      setError('Insira código em pelo menos uma versão para analisar.')
+      return
+    }
+    worker.current?.terminate()
+    setError('')
+    setBusy(true)
+    try {
+      const task = new Worker(
+        new URL('./core/analysis.worker.ts', import.meta.url),
+        { type: 'module' },
+      )
+      worker.current = task
+      task.onmessage = (
+        event: MessageEvent<{
+          result?: AnalysisResult
+          duration?: number
+          error?: string
+        }>,
+      ) => {
+        if (event.data.result) {
+          setRun({
+            result: event.data.result,
+            duration: event.data.duration ?? 0,
+            before,
+            after,
+            sourceType,
+          })
+          setTab('overview')
+        } else {
+          setRun(null)
+          setError(event.data.error ?? 'Falha na análise.')
+        }
+        setBusy(false)
+        task.terminate()
+        worker.current = null
+      }
+      task.onerror = () => {
+        setError(
+          'Não foi possível executar o processamento local. Recarregue a página e tente novamente.',
+        )
+        setRun(null)
+        setBusy(false)
+        task.terminate()
+        worker.current = null
+      }
+      task.postMessage({ before, after, sourceType })
+    } catch {
+      setRun(null)
+      setBusy(false)
+      setError('Não foi possível iniciar o processamento neste navegador.')
+    }
+  }
+  function loadExample() {
+    const selected =
+      examples.find((item) => item.id === example) ?? mixedChanges
+    setBefore(selected.before)
+    setAfter(selected.after)
+    setBeforeName('pedido.original.js')
+    setAfterName('pedido.modificado.js')
+    setSourceType('script')
+    setError('')
+    setRun(null)
+  }
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <a className="skip-link" href="#main">
+        Ir para o conteúdo
+      </a>
+      <Header
+        onAlgorithms={() => {
+          setTab('algorithms')
+          document
+            .getElementById('analysis')
+            ?.scrollIntoView({ behavior: 'smooth' })
+        }}
+      />
+      <main id="main">
+        <section className="workspace-heading">
+          <div>
+            <div className="eyebrow">REVISÃO DE CÓDIGO / JAVASCRIPT</div>
+            <h1>Entenda a evolução do seu código.</h1>
+            <p>
+              Compare o conteúdo. Reconheça a reorganização. Explore o que
+              mudou.
+            </p>
+          </div>
+          <div className="local-label">
+            <span />
+            Processamento 100% local
+          </div>
+        </section>
+        <div className="toolbar" aria-label="Ferramentas de comparação">
+          <button className="primary" disabled={busy} onClick={analyze}>
+            {busy ? (
+              <LoaderCircle className="spin" size={16} />
+            ) : (
+              <Play size={16} />
+            )}
+            {busy ? 'Analisando…' : 'Analisar código'}
+          </button>
+          <div className="example-picker">
+            <label className="sr-only" htmlFor="example">
+              Exemplo demonstrativo
+            </label>
+            <select
+              id="example"
+              value={example}
+              disabled={busy}
+              onChange={(event) => setExample(event.target.value)}
+            >
+              {examples.map((item) => (
+                <option value={item.id} key={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            <button disabled={busy} onClick={loadExample}>
+              <Code2 size={16} />
+              Carregar exemplo
+            </button>
+          </div>
+          <div className="toolbar-end">
+            <label className="sr-only" htmlFor="mode">
+              Modo de parsing
+            </label>
+            <select
+              id="mode"
+              disabled={busy}
+              value={sourceType}
+              onChange={(event) =>
+                setSourceType(event.target.value as 'script' | 'module')
+              }
+            >
+              <option value="script">Script .js</option>
+              <option value="module">Módulo ES</option>
+            </select>
+            <button
+              disabled={busy}
+              onClick={() => {
+                setBefore(after)
+                setAfter(before)
+                setBeforeName(afterName)
+                setAfterName(beforeName)
+                setError('')
+              }}
+            >
+              <ArrowLeftRight size={16} />
+              Inverter versões
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                setBefore('')
+                setAfter('')
+                setBeforeName('')
+                setAfterName('')
+                setRun(null)
+                setError('')
+              }}
+            >
+              <Trash2 size={16} />
+              Limpar
+            </button>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+        <Suspense
+          fallback={
+            <div className="editor-loading">Carregando editores locais…</div>
+          }
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <div className="editors">
+            <CodeEditor
+              version="original"
+              value={before}
+              filename={beforeName}
+              busy={busy}
+              onError={setError}
+              onChange={setBefore}
+              onImport={(value, name) => {
+                setBefore(value)
+                setBeforeName(name)
+              }}
+            />
+            <CodeEditor
+              version="modificada"
+              value={after}
+              filename={afterName}
+              busy={busy}
+              onError={setError}
+              onChange={setAfter}
+              onImport={(value, name) => {
+                setAfter(value)
+                setAfterName(name)
+              }}
+            />
+          </div>
+        </Suspense>
+        <div className="status-bar" role="status" aria-live="polite">
+          <span>
+            {busy ? (
+              <>
+                <LoaderCircle size={14} className="spin" />
+                Analisando com programação dinâmica…
+              </>
+            ) : error ? (
+              <>
+                <AlertCircle size={14} />
+                Análise indisponível
+              </>
+            ) : stale ? (
+              <>
+                <AlertCircle size={14} />
+                Código alterado · execute uma nova análise
+              </>
+            ) : run ? (
+              <>
+                <CircleCheck size={14} />
+                Análise concluída
+              </>
+            ) : (
+              <>Insira código ou carregue um exemplo para começar</>
+            )}
+          </span>
+          <span>
+            Limites: 100 mil caracteres/versão · 500 funções somadas · 2 milhões
+            de células
+          </span>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+        {error && (
+          <div className="notice error" role="alert">
+            <AlertCircle size={18} />
+            <div>
+              <strong>Revise os dados de entrada</strong>
+              <p>{error}</p>
+            </div>
+          </div>
+        )}
+        {stale && (
+          <div className="notice warning" role="status">
+            <AlertCircle size={18} />
+            <div>
+              <strong>Resultados da análise anterior</strong>
+              <p>
+                O código ou modo de parsing mudou. Analise novamente para
+                atualizar todas as métricas e resultados abaixo.
+              </p>
+            </div>
+          </div>
+        )}
+        <AnalysisPanel
+          key={
+            run
+              ? `${run.before}\u0000${run.after}\u0000${run.sourceType}`
+              : 'empty'
+          }
+          result={run?.result ?? null}
+          duration={run?.duration ?? 0}
+          tab={tab}
+          onTab={setTab}
+        />
+      </main>
+      <footer className="app-footer">
+        <span>
+          CodeTrace <span>/</span> UnB · Projeto de Algoritmos
+        </span>
+        <span>Sequence Alignment + LIS · Sem envio de código</span>
+      </footer>
     </>
   )
 }
-
-export default App

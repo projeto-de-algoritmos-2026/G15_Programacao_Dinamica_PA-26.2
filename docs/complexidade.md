@@ -69,7 +69,9 @@ arquivos: o que importa é sua ordem relativa às funções mantidas.
 ## Limites práticos
 
 Funções muito extensas podem esgotar memória por causa das matrizes quadráticas.
-O motor é síncrono e não impõe limites ou cancelamento. Não há análise semântica,
+O motor é síncrono e aceita limites opcionais antes da alocação das matrizes.
+A interface o executa em Web Worker e impõe limites de caracteres, funções e
+células; não há truncamento silencioso. Não há análise semântica,
 correspondência por similaridade, detecção de renomeação ou comparação de conteúdo
 fora das declarações suportadas. Mudanças de ambiente e quebras de linha com
 efeito na gramática podem alterar comportamento sem modificar os tokens usados

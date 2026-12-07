@@ -1,0 +1,128 @@
+import { readJavaScriptFile } from '../utils/files'
+import { useId, useRef } from 'react'
+import Editor, { loader } from '@monaco-editor/react'
+import * as monaco from 'monaco-editor/editor/editor.api.js'
+import 'monaco-editor/languages/definitions/javascript/register.js'
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
+import { FileCode2, Upload } from 'lucide-react'
+
+self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
+loader.config({ monaco })
+monaco.editor.defineTheme('codetrace', {
+  base: 'vs-dark',
+  inherit: true,
+  rules: [
+    { token: 'comment', foreground: '8B949E' },
+    { token: 'keyword', foreground: 'FF7B72' },
+    { token: 'string', foreground: 'A5D6FF' },
+    { token: 'number', foreground: '79C0FF' },
+  ],
+  colors: {
+    'editor.background': '#0D1117',
+    'editor.foreground': '#E6EDF3',
+    'editorLineNumber.foreground': '#6E7681',
+    'editor.lineHighlightBackground': '#161B22',
+    'editor.selectionBackground': '#264F78',
+  },
+})
+interface Props {
+  version: 'original' | 'modificada'
+  value: string
+  filename: string
+  busy: boolean
+  onError: (message: string) => void
+  onChange: (value: string) => void
+  onImport: (value: string, filename: string) => void
+}
+export function CodeEditor({
+  version,
+  value,
+  filename,
+  busy,
+  onError,
+  onChange,
+  onImport,
+}: Props) {
+  const input = useRef<HTMLInputElement>(null)
+  const id = useId()
+  return (
+    <section
+      className="editor-panel"
+      aria-label={`Editor da versão ${version}`}
+    >
+      <header className="editor-heading">
+        <div>
+          <span className={`version-mark ${version}`} />{' '}
+          <strong>Versão {version}</strong>
+          <span className="file-label">
+            <FileCode2 size={14} /> {filename || 'sem título.js'}
+          </span>
+        </div>
+        <button
+          className="icon-button"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+          aria-label={`Importar arquivo ${version}`}
+          title={`Importar arquivo ${version}`}
+        >
+          <Upload size={16} />
+        </button>
+        <input
+          ref={input}
+          id={id}
+          type="file"
+          accept=".js,text/javascript"
+          hidden
+          onChange={async (event) => {
+            const file = event.target.files?.[0]
+            event.target.value = ''
+            if (!file) return
+            try {
+              const text = await readJavaScriptFile(file)
+              onImport(text, file.name)
+              onError('')
+            } catch (cause) {
+              onError(
+                cause instanceof Error
+                  ? cause.message
+                  : 'Falha ao ler arquivo.',
+              )
+            }
+          }}
+        />
+      </header>
+      <Editor
+        height="400px"
+        language="javascript"
+        theme="codetrace"
+        value={value}
+        onChange={(next) => onChange(next ?? '')}
+        loading={<div className="editor-loading">Carregando editor local…</div>}
+        options={{
+          ariaLabel: `Código da versão ${version}`,
+          readOnly: busy,
+          minimap: { enabled: false },
+          fontSize: 14,
+          fontFamily:
+            '"SFMono-Regular", Consolas, "Liberation Mono", monospace',
+          lineHeight: 23,
+          padding: { top: 16, bottom: 16 },
+          scrollBeyondLastLine: false,
+          automaticLayout: true,
+          tabSize: 2,
+          wordWrap: 'off',
+          renderLineHighlight: 'line',
+          overviewRulerLanes: 0,
+          folding: false,
+        }}
+      />
+      <footer className="editor-footer">
+        <span>JavaScript</span>
+        <span>
+          {value.split(/\r\n|\r|\n/).length} linhas ·{' '}
+          {value.length.toLocaleString('pt-BR')} caracteres
+        </span>
+      </footer>
+    </section>
+  )
+}

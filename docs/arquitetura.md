@@ -15,7 +15,10 @@
 
 Os algoritmos importam somente tipos de domínio, sem dependência de Acorn ou
 React. O núcleo utiliza Acorn para parsing/tokenização, sem executar o código.
-Os componentes de apresentação existentes não são alterados nesta etapa.
+Os componentes em `src/components/` apresentam esses contratos sem reimplementar
+os algoritmos. `src/core/analysis.worker.ts` é o ponto de execução isolada da
+interface; o motor não depende do worker. `src/utils/metrics.ts` deriva métricas
+dos resultados e `src/utils/files.ts` valida importações locais.
 
 ## Fluxo
 
@@ -87,3 +90,20 @@ sintático antes da correspondência.
 
 Não há inferência de renomeação, equivalência semântica ou autoria de alterações.
 Todos os resultados são comparações lexicais e uma explicação de ordem relativa.
+
+## Integração da etapa 3
+
+`App` coordena versões, arquivos, exemplo, modo de parsing e estados de análise.
+Cada execução cria um worker e o termina ao receber resultado ou erro; o worker
+também é encerrado ao desmontar a aplicação. Alterações posteriores são comparadas
+com o snapshot de entrada da última execução para sinalizar resultados antigos.
+
+`CodeEditor` carrega Monaco localmente. `AnalysisPanel` apresenta métricas, abas,
+filtros e seleção. `AlignedDiff` consome exclusivamente as operações do núcleo;
+`MovementGraph` consome a LIS e o conjunto mínimo já calculados. `DPMatrix` apenas
+informa dimensões nesta etapa, preservando o contrato para a etapa 4.
+
+Limites opcionais do motor são validados antes do parsing (caracteres), antes da
+LIS (quantidade de funções) e antes dos alinhamentos (soma das células). Entradas
+acima dos limites causam `AnalysisLimitError`. O limite de funções inclui as duas
+versões. Custos e limites não mudam as recorrências nem os desempates.

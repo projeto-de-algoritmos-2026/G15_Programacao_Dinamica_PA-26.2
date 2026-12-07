@@ -2,7 +2,8 @@
 
 Núcleo de análise de evolução de funções JavaScript com **Sequence Alignment** e
 **Longest Increasing Subsequence (LIS)**, implementados com programação dinâmica.
-Esta etapa não conecta a análise à interface: a tela inicial do projeto permanece.
+A interface da etapa 3 integra a análise em dois editores JavaScript locais, com
+métricas, filtros, diff de tokens e visualização da ordem das funções.
 
 ## Executar
 
@@ -15,6 +16,31 @@ npm run lint
 
 `npm run test:watch` executa o Vitest em modo contínuo. O build também verifica os
 tipos de `src/` e `tests/` com TypeScript estrito.
+
+## Interface gráfica
+
+Execute `npm run dev` e abra a URL local exibida no terminal. Os editores Monaco
+permitem edição manual, colagem e importação `.js`. Selecione um dos três exemplos
+(refatoração, reordenação ou alterações combinadas), carregue e clique em
+**Analisar código**. As abas permitem explorar funções, tokens, movimentos e
+algoritmos. O seletor **Módulo ES** habilita parsing de `import`/`export`.
+
+O processamento roda em Web Worker, sem enviar o código para serviços. O editor,
+seu worker e a gramática JavaScript são empacotados localmente, sem CDN. Alterar
+código, inverter versões ou trocar o modo de parsing sinaliza que os resultados
+anteriores estão desatualizados.
+
+Limites da interface: 100.000 caracteres por versão, 500 declarações somadas nas
+duas versões e 2.000.000 de células somadas nas matrizes de correspondentes.
+Arquivos importados têm limite adicional de 100.000 bytes. Entradas excedentes
+são rejeitadas explicitamente, sem truncamento. O motor aceita limites opcionais
+via `AnalysisOptions.limits`, preservando o comportamento anterior quando omitidos.
+
+Similaridade lexical = matches / total de operações de alinhamento × 100,
+agregada apenas entre correspondentes. Sem correspondências, exibe **—**.
+Funções preservadas têm tokens iguais, mesmo quando reorganizadas. Total de
+funções analisadas = correspondentes + adicionadas + removidas, contando cada
+par correspondente uma vez. Duração mede o motor no worker, sem renderização.
 
 ## Usar o núcleo
 
@@ -71,8 +97,9 @@ contagens. Os tipos públicos estão em `src/types/index.ts`.
   diferente por contexto, dependências externas ou quebras de linha relevantes
   à inserção automática de ponto e vírgula. Mudanças fora das funções suportadas
   e no prefixo `export` ficam fora da comparação de conteúdo.
-- A matriz completa de alinhamento consome memória quadrática. Não há limite de
-  tamanho, cancelamento ou processamento em segundo plano nesta etapa.
+- A matriz completa de alinhamento consome memória quadrática. A interface aplica
+  limites e usa um worker; o motor continua síncrono e aceita limites opcionais.
+  O pacote do Monaco é volumoso e é carregado em um chunk separado.
 
 Os algoritmos não dependem de React, serviços externos ou IA para analisar código.
 Não há autenticação, backend ou banco de dados.
@@ -82,3 +109,6 @@ Não há autenticação, backend ou banco de dados.
 - [Recorrências, reconstrução e desempates](docs/algoritmos.md)
 - [Arquitetura, contratos e erros](docs/arquitetura.md)
 - [Complexidade e prova dos movimentos mínimos](docs/complexidade.md)
+
+A matriz detalhada, a execução passo a passo e conexões animadas entre funções
+ficam para a etapa 4. O contrato de `DPMatrix` já recebe matriz e caminho.

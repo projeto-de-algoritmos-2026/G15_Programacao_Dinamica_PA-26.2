@@ -13,9 +13,30 @@ export interface AlignmentPoint {
 
 /** Indices refer to the original input sequences; null denotes a gap. */
 export type AlignmentOperation<T> =
-  | { type: 'match' | 'substitution'; beforeIndex: number; afterIndex: number; before: T; after: T; cost: number }
-  | { type: 'deletion'; beforeIndex: number; afterIndex: null; before: T; after: null; cost: number }
-  | { type: 'insertion'; beforeIndex: null; afterIndex: number; before: null; after: T; cost: number }
+  | {
+      type: 'match' | 'substitution'
+      beforeIndex: number
+      afterIndex: number
+      before: T
+      after: T
+      cost: number
+    }
+  | {
+      type: 'deletion'
+      beforeIndex: number
+      afterIndex: null
+      before: T
+      after: null
+      cost: number
+    }
+  | {
+      type: 'insertion'
+      beforeIndex: null
+      afterIndex: number
+      before: null
+      after: T
+      cost: number
+    }
 
 export interface AlignmentResult<T> {
   totalCost: number
@@ -117,7 +138,15 @@ export interface FunctionComparison extends FunctionMatch {
   reordered: boolean
 }
 
+export interface AnalysisLimits {
+  maxSourceLength?: number
+  maxFunctions?: number
+  maxAlignmentCells?: number
+}
+
 export interface AnalysisOptions {
+  /** Optional resource limits checked before allocating DP matrices. */
+  limits?: AnalysisLimits
   costs?: Partial<AlignmentCosts>
   sourceType?: 'script' | 'module'
 }

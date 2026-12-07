@@ -1,0 +1,20 @@
+import type { AnalysisResult } from '../types'
+
+/** Ratio of matching alignment columns across all corresponding functions. */
+export function calculateMetrics(result: AnalysisResult) {
+  let matches = 0
+  let columns = 0
+  for (const fn of result.matched) {
+    for (const operation of fn.alignment.operations) {
+      columns++
+      if (operation.type === 'match') matches++
+    }
+  }
+  return {
+    total: result.matched.length + result.added.length + result.removed.length,
+    preserved: result.matched.filter((fn) => !fn.modified).length,
+    similarity: columns === 0 ? null : (100 * matches) / columns,
+    matches,
+    columns,
+  }
+}
