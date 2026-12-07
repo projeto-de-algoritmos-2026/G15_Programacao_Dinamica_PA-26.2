@@ -13,7 +13,7 @@ import type { AnalysisResult } from '../types'
 import { calculateMetrics } from '../utils/metrics'
 import { AlignedDiff } from './AlignedDiff'
 import { MovementGraph } from './MovementGraph'
-import { DPMatrix } from './DPMatrix'
+import { AlgorithmLab } from './visualization/AlgorithmLab'
 export type AnalysisTab = 'overview' | 'diff' | 'movements' | 'algorithms'
 const tabs: [AnalysisTab, string][] = [
   ['overview', 'Visão geral'],
@@ -196,56 +196,7 @@ export function AnalysisPanel({
         className="result-content"
       >
         {tab === 'algorithms' ? (
-          <div className="algorithm-columns">
-            <article>
-              <span className="eyebrow">01 / CONTEÚDO</span>
-              <h3>Sequence Alignment</h3>
-              <p>
-                Alinha os tokens das funções correspondentes por programação
-                dinâmica bottom-up. Reconstrói matches, inserções, remoções e
-                substituições com menor custo.
-              </p>
-              <dl className="algorithm-facts">
-                <div>
-                  <dt>Tempo / espaço</dt>
-                  <dd>O(nm) / O(nm)</dd>
-                </div>
-                <div>
-                  <dt>Match / mismatch / gap</dt>
-                  <dd>0 / 3 / 2</dd>
-                </div>
-              </dl>
-              {selected?.comparison && (
-                <DPMatrix
-                  matrix={selected.comparison.alignment.matrix}
-                  path={selected.comparison.alignment.path}
-                />
-              )}
-            </article>
-            <article>
-              <span className="eyebrow">02 / ORGANIZAÇÃO</span>
-              <h3>Longest Increasing Subsequence</h3>
-              <p>
-                Encontra uma maior subsequência estritamente crescente nas
-                posições das correspondentes. Seu complemento fornece um
-                conjunto mínimo de funções a mover.
-              </p>
-              <dl className="algorithm-facts">
-                <div>
-                  <dt>Tempo / espaço</dt>
-                  <dd>O(k²) / O(k)</dd>
-                </div>
-                <div>
-                  <dt>Mínimo de movimentos</dt>
-                  <dd>
-                    {result
-                      ? `${result.summary.matched} − ${result.order.lis.length} = ${result.order.minimumMovements}`
-                      : 'k − comprimento da LIS'}
-                  </dd>
-                </div>
-              </dl>
-            </article>
-          </div>
+          <AlgorithmLab result={result} />
         ) : !result ? (
           <div className="empty-state">
             <GitCompareArrows size={30} />
@@ -267,7 +218,7 @@ export function AnalysisPanel({
           </div>
         ) : tab === 'movements' ? (
           result.matched.length ? (
-            <MovementGraph order={result.order} />
+            <MovementGraph order={result.order} result={result} />
           ) : (
             <div className="empty-state">
               <h3>Não há funções correspondentes</h3>

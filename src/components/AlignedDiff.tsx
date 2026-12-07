@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { FunctionComparison } from '../types'
 export function AlignedDiff({
   comparison,
@@ -5,6 +6,13 @@ export function AlignedDiff({
   comparison: FunctionComparison
 }) {
   const { alignment } = comparison
+  const [storedPage, setPage] = useState(0)
+  const pages = Math.max(1, Math.ceil(alignment.operations.length / 80))
+  const page = Math.min(storedPage, pages - 1)
+  const visibleOperations = alignment.operations.slice(
+    page * 80,
+    (page + 1) * 80,
+  )
   const labels = {
     match: 'Match · preservado',
     insertion: 'Insertion · adicionado',
@@ -26,6 +34,21 @@ export function AlignedDiff({
           </span>
         ))}
       </div>
+      <label className="lab-select">
+        Página do alinhamento ({alignment.operations.length} operações, até 80
+        por página)
+        <select
+          aria-label="Página do alinhamento"
+          value={page}
+          onChange={(event) => setPage(Number(event.target.value))}
+        >
+          {Array.from({ length: pages }, (_, index) => (
+            <option key={index} value={index}>
+              {index + 1} / {pages}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="token-diff">
         {(['before', 'after'] as const).map((side) => (
           <div key={side}>
@@ -34,7 +57,7 @@ export function AlignedDiff({
               className="token-flow"
               aria-label={`Tokens ${side === 'before' ? 'originais' : 'modificados'}`}
             >
-              {alignment.operations.map((operation, index) => (
+              {visibleOperations.map((operation, index) => (
                 <code
                   key={index}
                   className={`diff-token ${operation.type}`}

@@ -110,5 +110,30 @@ Não há autenticação, backend ou banco de dados.
 - [Arquitetura, contratos e erros](docs/arquitetura.md)
 - [Complexidade e prova dos movimentos mínimos](docs/complexidade.md)
 
-A matriz detalhada, a execução passo a passo e conexões animadas entre funções
-ficam para a etapa 4. O contrato de `DPMatrix` já recebe matriz e caminho.
+## Algorithm Lab — etapa 4
+
+Após analisar, abra **Algoritmos**. **Sequence Alignment Lab** permite selecionar
+uma correspondente, reproduzir a inicialização e o preenchimento reais, inspecionar
+os candidatos de cada célula e percorrer o caminho ótimo de trás para frente.
+Os custos de mismatch/gap (inteiros de 0 a 20, match fixo em zero) são experimentais:
+reexecutam o algoritmo no worker sem alterar as métricas da análise principal.
+
+**LIS Lab** apresenta comparações, vetores L/predecessores e reconstrução com setas.
+A orientação padrão é a mesma do motor; o seletor também permite estudar a nova
+ordem convertida em posições originais. Os botões de reorganização trabalham com
+uma cópia local. O grafo SVG permite selecionar correspondências e distingue
+funções modificadas, mantidas na LIS, candidatas a movimento, adicionadas e removidas.
+
+Os dois laboratórios oferecem iniciar/pausar/continuar, avanço/retrocesso,
+reinício, resultado final, navegação para a reconstrução e velocidades de
+1 s, 300 ms e 50 ms por evento. Trocas de aba/função/parâmetros encerram a execução
+anterior e reiniciam os controles. Código e resultado principal são preservados.
+
+Limites de animação: 2.500 células para alinhamento e 80 elementos para LIS.
+Acima disso, a análise e os resultados finais continuam disponíveis. A matriz usa
+blocos de 16 × 16, a tabela LIS páginas de 30 índices, o grafo 20 funções por coluna
+e o diff 80 operações por página, sem descartar dados. Os tempos medem o algoritmo
+com instrumentação, sem tempo de animação; execuções abaixo da resolução do relógio
+podem registrar 0 ms.
+
+Detalhes de contratos, eventos e custos de memória: [Visualização](docs/visualizacao.md).

@@ -93,3 +93,22 @@ Para k correspondências, `minimumMovements = k - lis.length`. Uma movimentaçã
 retira uma função e a reinsere em outro local, preservando a ordem das demais.
 `movements` lista as funções selecionadas com posições em cada arquivo e posições
 entre as correspondentes. Não fornece uma ordem de execução dessas operações.
+
+## Instrumentação opcional (etapa 4)
+
+`sequenceAlignment` aceita um quinto argumento `onStep`; o comparador continua
+sendo o quarto. `longestIncreasingSubsequence` aceita `onStep` como segundo
+argumento. Os resultados e as chamadas anteriores permanecem compatíveis.
+Eventos são emitidos dentro dos laços reais, sem reproduzir a recorrência em React.
+Sem callbacks, não são construídos registros de execução.
+
+O alinhamento emite origem, primeira coluna, primeira linha e interior por linhas.
+`describeAlignmentCell` inspeciona custos de uma célula já calculada e compartilha
+os metadados com o callback; não reconstrói outro caminho. A visualização do
+backtracking usa apenas `path` e `operations`, percorridos no sentido inverso.
+
+A LIS emite inicialização, toda comparação (inclusive sem atualização), escolha
+do melhor final por índice e cada índice visitado durante a reconstrução. O
+vetor L e os predecessores podem ser recompostos aplicando as mudanças escalares.
+A memória O(n) da LIS continua válida quando não se armazenam os eventos; a
+visualização detalhada acrescenta O(n²) de memória para seu registro.

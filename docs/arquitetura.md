@@ -100,8 +100,9 @@ com o snapshot de entrada da última execução para sinalizar resultados antigo
 
 `CodeEditor` carrega Monaco localmente. `AnalysisPanel` apresenta métricas, abas,
 filtros e seleção. `AlignedDiff` consome exclusivamente as operações do núcleo;
-`MovementGraph` consome a LIS e o conjunto mínimo já calculados. `DPMatrix` apenas
-informa dimensões nesta etapa, preservando o contrato para a etapa 4.
+`MovementGraph` consome a LIS e o conjunto mínimo já calculados. `DPMatrix`
+apresenta matriz e caminho com navegação em blocos e inspeção por célula.
+O laboratório e seu contrato de eventos estão descritos em `visualizacao.md`.
 
 Limites opcionais do motor são validados antes do parsing (caracteres), antes da
 LIS (quantidade de funções) e antes dos alinhamentos (soma das células). Entradas

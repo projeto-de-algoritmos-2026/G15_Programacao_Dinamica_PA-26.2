@@ -1,4 +1,10 @@
-import type { AlignmentCosts, AlignmentOperation, AlignmentPoint, AlignmentResult } from '../types'
+import type { AlignmentStep } from '../types/visualization'
+import type {
+  AlignmentCosts,
+  AlignmentOperation,
+  AlignmentPoint,
+  AlignmentResult,
+} from '../types'
 
 export const DEFAULT_ALIGNMENT_COSTS: Readonly<AlignmentCosts> = Object.freeze({
   match: 0,
@@ -20,28 +26,42 @@ export function sequenceAlignment<T>(
   after: readonly T[],
   customCosts: Partial<AlignmentCosts> = {},
   equals: (left: T, right: T) => boolean = Object.is,
+  onStep?: (step: AlignmentStep) => void,
 ): AlignmentResult<T> {
   const costs = { ...DEFAULT_ALIGNMENT_COSTS, ...customCosts }
   for (const value of [costs.match, costs.mismatch, costs.gap]) {
     if (!Number.isFinite(value) || value < 0) {
-      throw new RangeError('Alignment costs must be finite, non-negative numbers.')
+      throw new RangeError(
+        'Alignment costs must be finite, non-negative numbers.',
+      )
     }
   }
 
   const n = before.length
   const m = after.length
-  const matrix = Array.from({ length: n + 1 }, () => Array<number>(m + 1).fill(0))
-  for (let i = 1; i <= n; i++) matrix[i][0] = i * costs.gap
-  for (let j = 1; j <= m; j++) matrix[0][j] = j * costs.gap
+  const matrix = Array.from({ length: n + 1 }, () =>
+    Array<number>(m + 1).fill(0),
+  )
+  onStep?.({ kind: 'origin', i: 0, j: 0, value: 0 })
+  for (let i = 1; i <= n; i++) {
+    matrix[i][0] = i * costs.gap
+    onStep?.({ kind: 'deletion-base', i, j: 0, value: matrix[i][0] })
+  }
+  for (let j = 1; j <= m; j++) {
+    matrix[0][j] = j * costs.gap
+    onStep?.({ kind: 'insertion-base', i: 0, j, value: matrix[0][j] })
+  }
 
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
-      const diagonalCost = equals(before[i - 1], after[j - 1]) ? costs.match : costs.mismatch
+      const equal = equals(before[i - 1], after[j - 1])
+      const diagonalCost = equal ? costs.match : costs.mismatch
       matrix[i][j] = Math.min(
         matrix[i - 1][j - 1] + diagonalCost,
         matrix[i - 1][j] + costs.gap,
         matrix[i][j - 1] + costs.gap,
       )
+      if (onStep) onStep(describeAlignmentCell(i, j, matrix, costs, equal))
     }
   }
   if (!Number.isFinite(matrix[n][m])) {
@@ -56,7 +76,11 @@ export function sequenceAlignment<T>(
   while (i > 0 || j > 0) {
     const equal = i > 0 && j > 0 && equals(before[i - 1], after[j - 1])
     const diagonalCost = equal ? costs.match : costs.mismatch
-    if (i > 0 && j > 0 && matrix[i][j] === matrix[i - 1][j - 1] + diagonalCost) {
+    if (
+      i > 0 &&
+      j > 0 &&
+      matrix[i][j] === matrix[i - 1][j - 1] + diagonalCost
+    ) {
       operations.push({
         type: equal ? 'match' : 'substitution',
         beforeIndex: i - 1,
@@ -68,10 +92,24 @@ export function sequenceAlignment<T>(
       i--
       j--
     } else if (i > 0 && matrix[i][j] === matrix[i - 1][j] + costs.gap) {
-      operations.push({ type: 'deletion', beforeIndex: i - 1, afterIndex: null, before: before[i - 1], after: null, cost: costs.gap })
+      operations.push({
+        type: 'deletion',
+        beforeIndex: i - 1,
+        afterIndex: null,
+        before: before[i - 1],
+        after: null,
+        cost: costs.gap,
+      })
       i--
     } else {
-      operations.push({ type: 'insertion', beforeIndex: null, afterIndex: j - 1, before: null, after: after[j - 1], cost: costs.gap })
+      operations.push({
+        type: 'insertion',
+        beforeIndex: null,
+        afterIndex: j - 1,
+        before: null,
+        after: after[j - 1],
+        cost: costs.gap,
+      })
       j--
     }
     path.push({ row: i, column: j })
@@ -84,7 +122,54 @@ export function sequenceAlignment<T>(
     matrix,
     path,
     operations,
-    alignedBefore: operations.map(operation => operation.before),
-    alignedAfter: operations.map(operation => operation.after),
+    alignedBefore: operations.map((operation) => operation.before),
+    alignedAfter: operations.map((operation) => operation.after),
+  }
+}
+
+/** Inspect an already-computed state. Does not fill a matrix or choose a new path. */
+export function describeAlignmentCell(
+  i: number,
+  j: number,
+  matrix: readonly (readonly number[])[],
+  costs: AlignmentCosts,
+  equal = false,
+): AlignmentStep {
+  const value = matrix[i][j]
+  if (i === 0 || j === 0)
+    return {
+      i,
+      j,
+      value,
+      kind:
+        i === 0 && j === 0
+          ? 'origin'
+          : j === 0
+            ? 'deletion-base'
+            : 'insertion-base',
+    }
+  const diagonalCost = equal ? costs.match : costs.mismatch
+  const diagonal = matrix[i - 1][j - 1] + diagonalCost
+  const deletion = matrix[i - 1][j] + costs.gap
+  const insertion = matrix[i][j - 1] + costs.gap
+  return {
+    kind: 'cell',
+    i,
+    j,
+    value,
+    diagonalCost,
+    diagonal,
+    deletion,
+    insertion,
+    selected:
+      value === diagonal
+        ? equal
+          ? 'match'
+          : 'substitution'
+        : value === deletion
+          ? 'deletion'
+          : 'insertion',
+    ties: [diagonal, deletion, insertion].filter((cost) => cost === value)
+      .length,
   }
 }
